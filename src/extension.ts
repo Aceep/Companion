@@ -618,10 +618,8 @@ export default class CrepeExtension extends Extension {
     }
 
     /**
-     * Hiding means leaving the stage, not just `visible = false`: the layout
-     * manager rewrites `visible` on fullscreen-tracked chrome whenever the
-     * overview or a fullscreen window comes and goes, which would bring a
-     * toggled-off Crêpe back.
+     * Hiding means leaving the stage, not just `visible = false`: off it,
+     * her hitbox takes no clicks and nothing restacks her under the windows.
      */
     private applyVisibility(): void {
         if (!this.settings || !this.layer || !this.behaviour || !this.presence)

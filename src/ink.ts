@@ -32,9 +32,8 @@ interface Splat {
 /**
  * The ink she spits when she has had enough: dark splats on the monitor
  * she is on, over the windows, that take no clicks and fade away by
- * themselves in about twenty seconds. Fullscreen-tracked chrome like her
- * bubble, so a fullscreen window covers it rather than the layout manager
- * fighting over its visibility.
+ * themselves in about twenty seconds. Fullscreen-tracked chrome, unlike
+ * her and her bubble: a fullscreen window is not splattered.
  */
 export class InkSplatter {
     private readonly timers: TimerPool;

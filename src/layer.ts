@@ -66,16 +66,21 @@ export class SpriteLayer {
         this.layer = null;
     }
 
+    /**
+     * Not fullscreen-tracked: she may sit over a fullscreen window, and the
+     * layout manager hiding her each time that monitor's fullscreen state
+     * flipped had her blinking there.
+     */
     private addTopChrome(): void {
         Main.layoutManager.addTopChrome(this.sprite.actor, {
             affectsInputRegion: false,
             affectsStruts: false,
-            trackFullscreen: true,
+            trackFullscreen: false,
         });
         Main.layoutManager.addTopChrome(this.hitbox.actor, {
             affectsInputRegion: true,
             affectsStruts: false,
-            trackFullscreen: true,
+            trackFullscreen: false,
         });
     }
 
