@@ -660,6 +660,58 @@
     "C'est à moi maintenant.",
     "Il bouge plus. Je l'ai eu."
   ],
+  "passage": [
+    "Je passais.",
+    "Je viens voir si ça avance. Bon. À peu près.",
+    "J'ai fait le tour de l'écran. C'est petit, ici.",
+    "Je venais dire un truc. J'ai oublié. Tant pis.",
+    "On s'ennuie, de mon côté. Du tien aussi, on dirait.",
+    "Je reste pas. J'ai des choses à ne pas faire.",
+    "Rien de spécial à dire. Je le dis en personne.",
+    "Personne ne me regarde, là-bas. Je me déplace.",
+    "Ça a l'air de bosser, ici. Je dérange, donc.",
+    "Voilà. C'était la visite."
+  ],
+  "lundi": [
+    "Lundi. Je compatis. De loin.",
+    "C'est lundi. On fait comme si de rien n'était.",
+    "Encore un lundi. Il en reste beaucoup.",
+    "Lundi. Le week-end a été trop court, je sais.",
+    "On est lundi. Vas-y doucement.",
+    "Lundi. Personne n'a rien demandé."
+  ],
+  "hiver": [
+    "Il fait nuit tôt. Ça m'arrange pas plus que toi.",
+    "C'est l'hiver. On reste dedans, ça tombe bien.",
+    "Il fait froid dehors, paraît-il. Ici, ça va.",
+    "L'hiver, tout le monde râle. Enfin de la compagnie.",
+    "Les jours sont courts. Les tiens, pas tellement.",
+    "Saison des plaids. Je note que j'en ai pas."
+  ],
+  "printemps": [
+    "C'est le printemps. Dehors, pas ici.",
+    "Il paraît qu'il fait beau. On vérifiera pas.",
+    "Les jours rallongent. Les tiens aussi, remarque.",
+    "Tout repousse. Même tes onglets.",
+    "Le printemps. Les gens sortent. Pas nous.",
+    "Il y a du soleil quelque part. Derrière l'écran, sans doute."
+  ],
+  "ete": [
+    "C'est l'été. Tu es devant un écran. Bon.",
+    "Il fait chaud. Je fonds pas, c'est déjà ça.",
+    "Les autres sont en vacances. Nous, on tient la boutique.",
+    "L'été, tout tourne au ralenti. Enfin mon rythme.",
+    "Il y a une plage quelque part. Loin.",
+    "Bois de l'eau. Je le dirai qu'une fois."
+  ],
+  "automne": [
+    "C'est l'automne. Tout tombe. Pas le build, espérons.",
+    "Il pleut sûrement. Je regarde pas dehors.",
+    "La rentrée est passée. On s'en remet doucement.",
+    "L'automne. Saison officielle de la mauvaise humeur.",
+    "Il fait gris. Ça va bien avec le reste.",
+    "Les feuilles tombent. Ta liste de choses à faire, moins."
+  ],
   "bilan": [
     "Bilan : {notifs} notifs, {erreurs} erreurs. Journée normale, donc.",
     "Aujourd'hui : {notifs} notifs, {succes} succès. On prend.",

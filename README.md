@@ -321,10 +321,15 @@ gnome-extensions prefs crepe@aceep.github.io
   window of the workspace or a corner of a monitor. Both get even odds
   when both can be done, and a sight less than two of her widths away is
   no trip. Once there she looks at it (from a corner, at the middle of
-  the screen), a second and a half later makes a gesture without a word
-  (a wave, a sigh or a glance at the pointer for you; a head scratch, a
-  yawn or a sigh for the rest), and six seconds after arriving crawls
-  home. An outing is a visit: her spot does not move, and the same things
+  the screen), a second and a half later makes a gesture (a wave, a sigh
+  or a glance at the pointer for you; a head scratch, a yawn or a sigh
+  for the rest), and six seconds after arriving crawls home. Exploring,
+  she says nothing. Looking in on you, one time in two she has a word
+  (`passage`): about her own life two times in three, otherwise about
+  the moment, which is its season (`hiver`, `printemps`, `ete`,
+  `automne`, by the month), the morning, the evening or the Friday
+  afternoon the greetings already know, or a Monday before 14:00
+  (`lundi`). An outing is a visit: her spot does not move, and the same things
   keep her from setting off, "Se promène" off included. "Fais quelque
   chose" in her menu, or its shortcut, sends her out at once; when she
   cannot go anywhere she makes a gesture where she is (applause, a head

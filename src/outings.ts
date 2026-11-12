@@ -34,8 +34,8 @@ const SHORTEST_TRIP = 2;
 /**
  * Her outings: every so often, as lively as the setting says, she leaves
  * her spot to look in on the window you work in, or to go and see
- * another window or a corner of the screen; she looks, makes a gesture
- * without a word, and crawls home. Asked for one (her menu, the
+ * another window or a corner of the screen; she looks, makes a gesture,
+ * has a word for you when it is you she came to see, and crawls home. Asked for one (her menu, the
  * shortcut), she sets off at once, or makes a gesture on the spot when
  * she cannot go anywhere. An outing is a visit as far as the presence is
  * concerned, so her spot stays hers. `antics.ts` decides; this only
@@ -152,7 +152,13 @@ export class Outings {
         this.cancelGesture?.();
         this.cancelGesture = this.timers.schedule(LOOK_BEFORE_GESTURE, () => {
             this.cancelGesture = null;
-            this.gesture(sight.kind === 'drop-in' ? DROP_IN_GESTURES : EXPLORE_GESTURES);
+            if (sight.kind === 'explore') {
+                this.gesture(EXPLORE_GESTURES);
+                return;
+            }
+            // The gesture first, the line after it: she came to say something, every other time.
+            this.gesture(DROP_IN_GESTURES);
+            this.behaviour.remark('passage');
         });
         this.cancelReturn?.();
         this.cancelReturn = this.timers.schedule(STAY, () => this.headHome());

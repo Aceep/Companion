@@ -13,7 +13,8 @@ et Crêpe répond : elle râle, surtout. Oubliée en bas un soir, elle le fait
 payer le lendemain : « Mais t'es passée juste à côté de moi pourtant,
 menteuse. » Alycia lui répond qu'elle se plaint tout le temps, et c'est
 vrai. Au fond elles s'aiment beaucoup, et aucune des deux ne le dit en
-face. De temps en temps, Alycia l'emmène au cinéma.
+face. De temps en temps, Alycia l'emmène au cinéma. Elle aime aussi la
+boxe, et avec huit bras elle estime avoir ses chances.
 
 Crêpe a un petit frère, Mini. Elle le trouve naïf et le lui fait savoir, ils se
 chamaillent sans arrêt, et de temps en temps ils s'allient pour faire une
