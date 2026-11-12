@@ -29,13 +29,14 @@ import {MusicWatcher} from './music.js';
 import {NudgeService, type RemindOutcome} from './nudge.js';
 import {INFO_MAX, TEXT_IN_LINE_MAX, oneLine, ticketCount, type NudgeKind} from './nudgetext.js';
 import {OutfitCatalog, OutfitLayer, loadOutfits} from './outfit.js';
+import {Outings} from './outings.js';
 import {loadPack, type LoadedPack} from './packs.js';
 import {AnimationPlayer, IDLE_ANIMATION} from './player.js';
 import {Positioner} from './positioner.js';
 import {Presence} from './presence.js';
 import {PromptBox} from './prompt.js';
 import {MAX_PENDING, REMINDER_EXAMPLE, ReminderCenter, clockLabel, parseReminderRequest, plainConfirmation, whenLabel, type DeliveryKind, type Reminder} from './reminders.js';
-import {CrepeSettings, TALK_SHORTCUT_KEY} from './settings.js';
+import {ANTICS_SHORTCUT_KEY, CrepeSettings, TALK_SHORTCUT_KEY} from './settings.js';
 import {CrepeSprite, HEAD_PADDING} from './sprite.js';
 import {StatsStore, dayKey} from './stats.js';
 import {isTerminal} from './terminals.js';
@@ -101,6 +102,7 @@ export default class CrepeExtension extends Extension {
     private eyes: EyesFollower | null = null;
     private dodger: Dodger | null = null;
     private visits: Visits | null = null;
+    private outings: Outings | null = null;
     private bubble: SpeechBubble | null = null;
     private voice: Voice | null = null;
     private positioner: Positioner | null = null;
@@ -128,7 +130,7 @@ export default class CrepeExtension extends Extension {
     private lastCommandFailureAt = 0;
     /** Writable so a test can seat a terminal at the focus. */
     private terminalFocused: () => boolean = () => this.focusedWindowIsTerminal();
-    private shortcutAdded = false;
+    private shortcutsAdded = false;
     /** The desktop's own notification settings, where banners are turned off. */
     private desktopNotifications: Gio.Settings | null = null;
     private bannersHandlerId: number | null = null;
@@ -251,7 +253,10 @@ export default class CrepeExtension extends Extension {
             this.eyes = eyes;
             this.dodger = new Dodger(sprite, presence, behaviour, positioner, timers, () => behaviour.remark('esquive'));
             const inMeeting = () => this.meetingState.silent || this.meetingState.hidden;
-            this.visits = new Visits(sprite, presence, behaviour, positioner, eyes, timers, inMeeting);
+            this.visits = new Visits(sprite, presence, behaviour, positioner, eyes, timers, inMeeting,
+                () => this.outings?.isOut === true);
+            const outings = new Outings(sprite, presence, behaviour, positioner, eyes, timers, settings, inMeeting);
+            this.outings = outings;
             // Fed by the eyes' polling and dropped with them: nothing of its own to tear down.
             eyes.setWatcher(new PointerGame(sprite, presence, behaviour, positioner, eyes, body, inMeeting));
             behaviour.setStormHandler({
@@ -278,6 +283,7 @@ export default class CrepeExtension extends Extension {
                 muteNotifications: () => desktopNotifications.set_boolean('show-banners', false),
                 canConverse: () => settings.brain && this.brain?.available === true,
                 openPrompt: () => this.openPrompt(),
+                doSomething: () => outings.perform(),
                 forgetConversation: () => this.forgetConversation(),
                 toggleFocus: () => this.toggleFocus(),
                 isFocusing: () => behaviour.focusMode,
@@ -401,6 +407,7 @@ export default class CrepeExtension extends Extension {
             settings.onChanged('crawl', () => behaviour.refresh());
             settings.onChanged('crawl-interval-minutes', () => behaviour.refresh());
             settings.onChanged('comment-interval-minutes', () => behaviour.refresh());
+            settings.onChanged('liveliness', () => outings.refresh());
             settings.onChanged('stats', () => stats.settingChanged());
             settings.onChanged('hide-during-screencast', () => this.syncMeeting());
             settings.onChanged('quiet-during-calls', () => this.syncMeeting());
@@ -451,7 +458,9 @@ export default class CrepeExtension extends Extension {
             // The window manager reads the accelerator from the schema and follows its changes on its own.
             Main.wm.addKeybinding(TALK_SHORTCUT_KEY, settings.gsettings, Meta.KeyBindingFlags.NONE,
                 Shell.ActionMode.NORMAL, () => this.openPrompt());
-            this.shortcutAdded = true;
+            Main.wm.addKeybinding(ANTICS_SHORTCUT_KEY, settings.gsettings, Meta.KeyBindingFlags.NONE,
+                Shell.ActionMode.NORMAL, () => outings.perform());
+            this.shortcutsAdded = true;
             // Settled before she is shown, so starting mid-call does not flash her on screen.
             this.meeting = new MeetingMonitor(() => this.syncMeeting());
             this.meetingState = this.currentMeetingMode();
@@ -521,9 +530,11 @@ export default class CrepeExtension extends Extension {
         this.cancelOutfitCheck = null;
         this.cancelOutfitLine?.();
         this.cancelOutfitLine = null;
-        if (this.shortcutAdded)
+        if (this.shortcutsAdded) {
             Main.wm.removeKeybinding(TALK_SHORTCUT_KEY);
-        this.shortcutAdded = false;
+            Main.wm.removeKeybinding(ANTICS_SHORTCUT_KEY);
+        }
+        this.shortcutsAdded = false;
         // Closing it pops its modal grab; it follows the sprite, so it goes before it.
         this.prompt?.destroy();
         this.prompt = null;
@@ -570,6 +581,8 @@ export default class CrepeExtension extends Extension {
         this.dodger = null;
         this.visits?.stop();
         this.visits = null;
+        this.outings?.stop();
+        this.outings = null;
 
         // Disabled mid-crawl (a logout), she stays where she stopped and that is her spot next time,
         // rather than being snapped back to where the crawl began. A trip she was sent on is not
@@ -634,6 +647,7 @@ export default class CrepeExtension extends Extension {
             this.syncEyes();
             this.syncDodge();
             this.visits?.sync(true);
+            this.outings?.sync(true);
             return;
         }
         this.prompt?.close();
@@ -643,6 +657,7 @@ export default class CrepeExtension extends Extension {
         this.syncEyes();
         this.syncDodge();
         this.visits?.sync(false);
+        this.outings?.sync(false);
         // Hidden for good means back home: showing her again should not find her off-screen.
         this.presence.stop();
         this.behaviour.stop();

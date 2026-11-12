@@ -64,7 +64,11 @@ disabling the extension. Settings live in the extension's preferences:
 - "Suit la souris des yeux" (on by default), "S'écarte de la fenêtre
   active" (on by default) and "Couche": above the windows (default) or
   behind them;
-- under "Rythme": the average minutes between two idle remarks (default
+- under "Rythme": "Vivacité", a slider from "Calme" to "Agitée" for how
+  often she goes out by herself (0 never, then about every 30, 15, 8 and
+  4 minutes; default 2), and the shortcut that asks her to do something
+  right now (`Super+J` by default); the average minutes between two idle
+  remarks (default
   30) and two crawls of her own (default 5), each wait picked between two
   thirds and four thirds of it, 0 meaning never; the chance she crawls
   back after being dropped (default 25 %); the length of a focus session
@@ -312,6 +316,19 @@ gnome-extensions prefs crepe@aceep.github.io
   asleep, carried or crawling. Picked up, sent to hide, storming off or
   toggled off, the visit is over; the room she went to see unplugged, she
   heads home.
+- Every so often, as "Vivacité" says, she goes out: next to the window
+  you work in, on her monitor or another, or to explore, which is another
+  window of the workspace or a corner of a monitor. Both get even odds
+  when both can be done, and a sight less than two of her widths away is
+  no trip. Once there she looks at it (from a corner, at the middle of
+  the screen), a second and a half later makes a gesture without a word
+  (a wave, a sigh or a glance at the pointer for you; a head scratch, a
+  yawn or a sigh for the rest), and six seconds after arriving crawls
+  home. An outing is a visit: her spot does not move, and the same things
+  keep her from setting off, "Se promène" off included. "Fais quelque
+  chose" in her menu, or its shortcut, sends her out at once; when she
+  cannot go anywhere she makes a gesture where she is (applause, a head
+  scratch, a wave or a thumbs up), unless she sleeps, sulks or focuses.
 
 ## Tenues
 
@@ -564,8 +581,10 @@ gdbus call --session --dest org.gnome.Shell --object-path /io/github/aceep/Crepe
 | `src/presence.ts` | Where she is when not at her spot: hiding off-screen, storming off, perched on the focused window, out of its way, visiting another room. Drives the trips there and back |
 | `src/curiosity.ts` | When she goes to see the room you work in and when she comes back, and her game with a pointer left alone. No GNOME dependency |
 | `src/visits.ts` | Visits to another room and to the pointer: where the focus and the pointer are, where she goes, and the way back |
+| `src/antics.ts` | How often she goes out by herself, which sight she picks and the gestures she makes there. No GNOME dependency |
+| `src/outings.ts` | Her outings: the windows and corners worth one, the trip there, the gesture and the way home, by herself or on demand |
 | `src/drag.ts` | Click versus drag on the hitbox, pointer grab while she is carried |
-| `src/menu.ts` | Right-click menu: preferences, focus session, crawl and talk switches, off-screen and hide entries, temporary mute offer, conversation entries |
+| `src/menu.ts` | Right-click menu: preferences, a show on demand, focus session, crawl and talk switches, off-screen and hide entries, temporary mute offer, conversation entries |
 | `src/behaviour.ts` | Blinks, rare fidgets, crawling, sleep on idle and at bedtime, wave on return, reactions, impatient tapping, hush, pestering, break reminder, focus sessions, trips she is sent on, events worth a line |
 | `src/mood.ts` | Annoyance score from clicks and moves, decay, sulking and storming off. No GNOME dependency |
 | `src/nudge.ts` | The `io.github.aceep.Crepe` D-Bus object scripts call (`Nudge`, `Remind`, `Ping`) |

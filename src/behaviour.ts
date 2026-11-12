@@ -129,7 +129,7 @@ export interface RemarkSource {
  * without a break and she yawns at you.
  * A window that keeps her waiting gets her tapping, and with notification
  * banners off she says nothing at all.
- * Trips she is sent on (hiding, perching) go through `travel()`.
+ * Trips she is sent on (hiding, perching, outings) go through `travel()`.
  * In a focus session she holds still and keeps to herself, so only
  * clicks and `attention` nudges get through until it ends.
  */
@@ -445,6 +445,26 @@ export class IdleBehaviour implements GazeHolder {
         const glance = pointerX < this.spriteCenterX() ? 'regard_gauche' : 'regard_droite';
         if (this.player.has(glance))
             this.playGesture(glance);
+    }
+
+    /**
+     * A gesture of her own, without a word: the point of an outing, or a
+     * show asked of her. `regard` is a glance at the pointer. Only from the
+     * resting pose (or a blink), and not while she sulks or focuses. False
+     * when she is not free for it or the pack did not draw it.
+     */
+    gesture(name: string): boolean {
+        if (!this.running || this.asleep || this.away || this.crawling || this.dragging || this.tapping ||
+            this.focusing || this.mood.isSulking)
+            return false;
+        const current = this.player.currentName;
+        if (!this.isResting(current) && current !== this.blinkName)
+            return false;
+        const drawn = name === 'regard' ? this.glanceAtPointer() : name;
+        if (!this.player.has(drawn))
+            return false;
+        this.playGesture(drawn);
+        return true;
     }
 
     /** Whether the pack drew her sulk with something held; all four of its animations come together. */
@@ -1127,9 +1147,11 @@ export class IdleBehaviour implements GazeHolder {
 
     private pickFidget(): string {
         const choice = FIDGETS[Math.floor(Math.random() * FIDGETS.length)] ?? 'soupir';
-        if (choice !== 'regard')
-            return choice;
-        // Looking at the pointer reads as attention; looking away reads as a glitch.
+        return choice === 'regard' ? this.glanceAtPointer() : choice;
+    }
+
+    /** Looking at the pointer reads as attention; looking away reads as a glitch. */
+    private glanceAtPointer(): string {
         const [pointerX] = global.get_pointer();
         return pointerX < this.spriteCenterX() ? 'regard_gauche' : 'regard_droite';
     }

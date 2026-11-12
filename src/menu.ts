@@ -19,6 +19,8 @@ export interface CrepeMenuActions {
     /** The daemon runs and she is allowed to use it. */
     canConverse: () => boolean;
     openPrompt: () => void;
+    /** Asks her for a show: an outing, or a gesture where she is. */
+    doSomething: () => void;
     /** Asks the daemon to drop what it remembers of the conversation. */
     forgetConversation: () => void;
     /** Starts a focus session of the set length, or ends the one going on. */
@@ -32,7 +34,7 @@ export interface CrepeMenuActions {
 }
 
 /**
- * The right-click menu on Crêpe: preferences, the crawl and talk switches,
+ * The right-click menu on Crêpe: preferences, a show on demand, the crawl and talk switches,
  * a way to send her off-screen and one to hide her for good (the quick
  * settings toggle brings her back). After a flood of notifications it
  * also offers, for a while, to mute them. With the conversation daemon
@@ -81,6 +83,10 @@ export class CrepeMenu {
         this.converseItem = new PopupMenu.PopupMenuItem('Lui parler…');
         this.converseItem.connect('activate', () => this.actions.openPrompt());
         this.menu.addMenuItem(this.converseItem);
+
+        const showItem = new PopupMenu.PopupMenuItem('Fais quelque chose');
+        showItem.connect('activate', () => actions.doSomething());
+        this.menu.addMenuItem(showItem);
 
         const preferencesItem = new PopupMenu.PopupMenuItem('Préférences…');
         preferencesItem.connect('activate', () => actions.openPreferences());

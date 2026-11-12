@@ -5,9 +5,10 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {LIVELIEST} from './antics.js';
 import {fetchStatus, type BrainStatus} from './brain.js';
 import {BUILTIN_PACK_ID, listPacks, loadPack, packsDirectory, type LoadedPack} from './packs.js';
-import {TALK_SHORTCUT_KEY} from './settings.js';
+import {ANTICS_SHORTCUT_KEY, TALK_SHORTCUT_KEY} from './settings.js';
 import {STAT_COUNTERS, parseStats, sumDays, type StatCounter} from './stats.js';
 import {OUTFIT_IDS, parseBirthday, type OutfitId} from './wardrobe.js';
 
@@ -46,7 +47,7 @@ export default class CrepePreferences extends ExtensionPreferences {
         const pack = loadPack(settings.get_string('sprite-pack'), builtinAssets);
         const page = new Adw.PreferencesPage({title: pack.manifest.name, iconName: 'face-plain-symbolic'});
         page.add(this.behaviourGroup(settings, pack));
-        page.add(this.rhythmGroup(settings));
+        page.add(this.rhythmGroup(window, settings));
         page.add(outfitsGroup(settings, pack));
         page.add(this.keywordsGroup(settings));
         window.add(page);
@@ -64,7 +65,7 @@ export default class CrepePreferences extends ExtensionPreferences {
         });
         conversation.add(switchRow(settings, 'brain', 'Parler avec le démon', 'Ajoute « Lui parler… » à son menu et active le raccourci.'));
         conversation.add(switchRow(settings, 'brain-remarks', 'Remarques spontanées', 'Une remarque sur trois vient du démon. Chacune compte comme une requête.'));
-        conversation.add(shortcutRow(window, settings));
+        conversation.add(shortcutRow(window, settings, TALK_SHORTCUT_KEY, 'Raccourci pour lui parler'));
         page.add(conversation);
 
         const daemon = new Adw.PreferencesGroup({title: 'Démon'});
@@ -110,8 +111,10 @@ export default class CrepePreferences extends ExtensionPreferences {
         return group;
     }
 
-    private rhythmGroup(settings: Gio.Settings): Adw.PreferencesGroup {
+    private rhythmGroup(window: Adw.PreferencesWindow, settings: Gio.Settings): Adw.PreferencesGroup {
         const group = new Adw.PreferencesGroup({title: 'Rythme'});
+        group.add(livelinessRow(settings));
+        group.add(shortcutRow(window, settings, ANTICS_SHORTCUT_KEY, 'Raccourci « Fais quelque chose »'));
         group.add(spinRow(settings, 'comment-interval-minutes', 'Remarques spontanées toutes les (minutes)', 'En moyenne, à un tiers près. 0 = jamais.', 0, 180));
         group.add(spinRow(settings, 'crawl-interval-minutes', 'Promenades toutes les (minutes)', 'En moyenne, à un tiers près, si elle a le droit de ramper. 0 = jamais.', 0, 60));
         group.add(spinRow(settings, 'homesick-percent', 'Retour à sa place après un déplacement (%)', 'Quand elle est calme ; le double si elle est agacée, toujours si elle boude. 0 = jamais.', 0, 100));
@@ -345,6 +348,33 @@ function spinRow(settings: Gio.Settings, key: string, title: string, subtitle: s
     return row;
 }
 
+/**
+ * A slider from calm to restless. Its adjustment is what is bound: a
+ * scale has no property of its own that a setting could follow.
+ */
+function livelinessRow(settings: Gio.Settings): Adw.ActionRow {
+    const row = new Adw.ActionRow({
+        title: 'Vivacité',
+        subtitle: 'Ses sorties : voir ta fenêtre, une autre ou un coin, un geste, puis retour. De jamais à toutes les 4 minutes environ, si elle a le droit de ramper.',
+    });
+    const adjustment = new Gtk.Adjustment({lower: 0, upper: LIVELIEST, stepIncrement: 1, pageIncrement: 1});
+    settings.bind('liveliness', adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);
+    const scale = new Gtk.Scale({
+        adjustment,
+        digits: 0,
+        roundDigits: 0,
+        drawValue: false,
+        valign: Gtk.Align.CENTER,
+        widthRequest: 220,
+    });
+    scale.add_mark(0, Gtk.PositionType.BOTTOM, 'Calme');
+    scale.add_mark(LIVELIEST, Gtk.PositionType.BOTTOM, 'Agitée');
+    for (let notch = 1; notch < LIVELIEST; notch++)
+        scale.add_mark(notch, Gtk.PositionType.BOTTOM, null);
+    row.add_suffix(scale);
+    return row;
+}
+
 function keywordsRow(settings: Gio.Settings, key: string, title: string): Adw.EntryRow {
     const row = new Adw.EntryRow({title, text: settings.get_strv(key).join(', ')});
     row.connect('apply', () => {
@@ -402,20 +432,20 @@ function statsPage(window: Adw.PreferencesWindow, settings: Gio.Settings): Adw.P
     return page;
 }
 
-/** The shortcut that opens the box to talk to her, with a button to record a new one. */
-function shortcutRow(window: Adw.PreferencesWindow, settings: Gio.Settings): Adw.ActionRow {
-    const row = new Adw.ActionRow({title: 'Raccourci pour lui parler'});
+/** One of her shortcuts, with a button to record a new one. */
+function shortcutRow(window: Adw.PreferencesWindow, settings: Gio.Settings, key: string, title: string): Adw.ActionRow {
+    const row = new Adw.ActionRow({title});
     const label = new Gtk.ShortcutLabel({disabledText: 'Aucun', valign: Gtk.Align.CENTER});
     const sync = () => {
-        label.accelerator = settings.get_strv(TALK_SHORTCUT_KEY)[0] ?? '';
+        label.accelerator = settings.get_strv(key)[0] ?? '';
     };
     sync();
-    const handlerId = settings.connect(`changed::${TALK_SHORTCUT_KEY}`, sync);
+    const handlerId = settings.connect(`changed::${key}`, sync);
     row.connect('destroy', () => settings.disconnect(handlerId));
 
     const button = new Gtk.Button({label: 'Changer…', valign: Gtk.Align.CENTER});
     button.connect('clicked', () => captureShortcut(window, accelerator => {
-        settings.set_strv(TALK_SHORTCUT_KEY, accelerator === null ? [] : [accelerator]);
+        settings.set_strv(key, accelerator === null ? [] : [accelerator]);
     }));
     row.add_suffix(label);
     row.add_suffix(button);
