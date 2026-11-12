@@ -49,8 +49,8 @@ const HOMESICK_ANNOYED_FACTOR = 2;
 /** Stage pixels: dropped this close to where she was, there is nowhere to go back to. */
 const HOMESICK_MIN_DISTANCE = 40;
 
-/** Rare gestures while she waits. Looks are resolved towards the pointer. */
-const FIDGETS = ['respiration', 'soupir', 'baillement', 'regard', 'regard'] as const;
+/** Rare gestures while she waits. Looks are resolved towards the pointer; a pack may lack the last two. */
+const FIDGETS = ['respiration', 'soupir', 'baillement', 'regard', 'regard', 'gratter', TAPPING] as const;
 
 /**
  * What each reaction gives her to talk about. 'coucou' only comes from a
@@ -1061,7 +1061,12 @@ export class IdleBehaviour implements GazeHolder {
             return;
         this.cancelFidget = this.schedule(FIDGET_EVERY, () => {
             this.cancelFidget = null;
-            this.playGesture(this.pickFidget(), () => this.goToBedIfLate());
+            const fidget = this.pickFidget();
+            // Tapping is a loop: a few taps, and bedtime waits for the next fidget.
+            if (fidget === TAPPING)
+                this.tapBriefly();
+            else
+                this.playGesture(fidget, () => this.goToBedIfLate());
         });
     }
 
@@ -1147,7 +1152,9 @@ export class IdleBehaviour implements GazeHolder {
 
     private pickFidget(): string {
         const choice = FIDGETS[Math.floor(Math.random() * FIDGETS.length)] ?? 'soupir';
-        return choice === 'regard' ? this.glanceAtPointer() : choice;
+        if (choice === 'regard')
+            return this.glanceAtPointer();
+        return this.player.has(choice) ? choice : 'soupir';
     }
 
     /** Looking at the pointer reads as attention; looking away reads as a glitch. */

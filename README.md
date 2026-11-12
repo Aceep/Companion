@@ -94,7 +94,8 @@ gnome-extensions prefs crepe@aceep.github.io
 ## What she does
 
 - Sits still and blinks every few seconds. Once or twice a minute she
-  breathes, sighs, yawns or glances towards the pointer.
+  breathes, sighs, yawns, glances towards the pointer, scratches her
+  head or taps a tentacle for three seconds.
 - Falls asleep after a configurable idle time, waves when you come back.
 - Jumps on any notification. If its title or body contains an error
   keyword she facepalms instead; a success keyword earns a thumbs up.
