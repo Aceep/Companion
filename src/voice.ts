@@ -56,6 +56,7 @@ export const VOICE_EVENTS = [
     'curieuse',
     'souris',
     'passage',
+    'ennui',
     'lundi',
     'hiver',
     'printemps',
@@ -169,6 +170,8 @@ const PROBABILITY: Record<TriggerEvent, number> = {
     souris: 1 / 2,
     // Looking in on you, every other time she only makes her gesture and leaves.
     passage: 1 / 2,
+    // She came over for it, ten minutes apart at best: it is said.
+    ennui: 1.0,
     // Once a day at most per outfit already: when it comes, it is said.
     tenue_fete: 1.0,
     tenue_vendredi: 1.0,

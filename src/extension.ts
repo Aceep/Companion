@@ -10,6 +10,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {IdleBehaviour, type NudgeReaction, type ReactionOptions} from './behaviour.js';
+import {WAIT_BEFORE_PASTIME} from './boredom.js';
 import {Brain, BrainError, type BrainErrorKind} from './brain.js';
 import {SpeechBubble} from './bubble.js';
 import {contextJson} from './context.js';
@@ -140,6 +141,8 @@ export default class CrepeExtension extends Extension {
     /** The window whose title keeps her waiting, timed or already tapped at. */
     private waitingWindowId: number | null = null;
     private cancelImpatience: (() => void) | null = null;
+    /** Runs out when a wait has outlasted her tapping long enough for her to do something else. */
+    private cancelPastime: (() => void) | null = null;
     /** Writable so a test can make her point every time. */
     private pointChance = POINT_CHANCE;
     private lastWindowPointAt = 0;
@@ -408,6 +411,7 @@ export default class CrepeExtension extends Extension {
             settings.onChanged('crawl-interval-minutes', () => behaviour.refresh());
             settings.onChanged('comment-interval-minutes', () => behaviour.refresh());
             settings.onChanged('liveliness', () => outings.refresh());
+            settings.onChanged('entertain-when-bored', () => outings.refresh());
             settings.onChanged('stats', () => stats.settingChanged());
             settings.onChanged('hide-during-screencast', () => this.syncMeeting());
             settings.onChanged('quiet-during-calls', () => this.syncMeeting());
@@ -548,6 +552,8 @@ export default class CrepeExtension extends Extension {
         this.windows = null;
         this.cancelImpatience?.();
         this.cancelImpatience = null;
+        this.cancelPastime?.();
+        this.cancelPastime = null;
         this.waitingWindowId = null;
         this.longTasks = null;
         this.errors = null;
@@ -1260,8 +1266,25 @@ export default class CrepeExtension extends Extension {
         this.waitingWindowId = windowId;
         this.cancelImpatience = timers.schedule(delayMs, () => {
             this.cancelImpatience = null;
-            if (!behaviour.startTapping() && !behaviour.isTapping)
+            // Out to pass the time, she is not tapping at what she went to see: the wait is hers again once home.
+            if (this.outings?.isOut)
                 this.armImpatience(windowId, IMPATIENCE_RETRY);
+            else if (behaviour.startTapping())
+                this.armPastime();
+            else if (!behaviour.isTapping)
+                this.armImpatience(windowId, IMPATIENCE_RETRY);
+        });
+    }
+
+    /** Still waiting a while after she started tapping: tapping is not much of a pastime. */
+    private armPastime(): void {
+        if (!this.timers)
+            return;
+        this.cancelPastime?.();
+        this.cancelPastime = this.timers.schedule(WAIT_BEFORE_PASTIME, () => {
+            this.cancelPastime = null;
+            if (this.waitingWindowId !== null)
+                this.outings?.passTheTime();
         });
     }
 
@@ -1280,6 +1303,8 @@ export default class CrepeExtension extends Extension {
     private endWait(): void {
         this.cancelImpatience?.();
         this.cancelImpatience = null;
+        this.cancelPastime?.();
+        this.cancelPastime = null;
         this.waitingWindowId = null;
         this.behaviour?.stopTapping();
     }

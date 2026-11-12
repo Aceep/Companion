@@ -12,6 +12,7 @@ import {
     type Sight,
 } from './antics.js';
 import type {IdleBehaviour} from './behaviour.js';
+import {Boredom, STILL_BEFORE_BORED} from './boredom.js';
 import type {EyesFollower} from './gaze.js';
 import {isDesktop, type Presence} from './presence.js';
 import type {Positioner} from './positioner.js';
@@ -37,7 +38,10 @@ const SHORTEST_TRIP = 2;
  * another window or a corner of the screen; she looks, makes a gesture,
  * has a word for you when it is you she came to see, and crawls home. Asked for one (her menu, the
  * shortcut), she sets off at once, or makes a gesture on the spot when
- * she cannot go anywhere. An outing is a visit as far as the presence is
+ * she cannot go anywhere. With the setting for it, your boredom sends
+ * her out too: nothing touched for a minute and a half with you still at
+ * the desk and she comes to see you about it, and a window that keeps
+ * loading gets her doing something else. An outing is a visit as far as the presence is
  * concerned, so her spot stays hers. `antics.ts` decides; this only
  * looks around and moves her.
  */
@@ -51,6 +55,9 @@ export class Outings {
     private readonly settings: CrepeSettings;
     /** A meeting, silent or hidden: she keeps to her spot. */
     private readonly inMeeting: () => boolean;
+    private readonly idleMonitor: Meta.IdleMonitor;
+    private readonly boredom = new Boredom();
+    private stillWatchId: number | null = null;
     private running = false;
     /** From setting off to turning back; the visits leave her alone meanwhile. */
     private out = false;
@@ -76,6 +83,7 @@ export class Outings {
         this.timers = timers;
         this.settings = settings;
         this.inMeeting = inMeeting;
+        this.idleMonitor = global.backend.get_core_idle_monitor();
     }
 
     /** Goes out only while she is shown; whatever outing she is on, the presence ends it when she is hidden. */
@@ -88,6 +96,7 @@ export class Outings {
             return;
         this.running = true;
         this.scheduleNext();
+        this.watchStillness();
     }
 
     /** On an outing, on her way there or stopped there. */
@@ -98,6 +107,7 @@ export class Outings {
     stop(): void {
         this.running = false;
         this.out = false;
+        this.unwatchStillness();
         this.cancelNext?.();
         this.cancelNext = null;
         this.cancelGesture?.();
@@ -106,10 +116,12 @@ export class Outings {
         this.cancelReturn = null;
     }
 
-    /** The liveliness setting changed: the wait under way is picked again. */
+    /** The liveliness or the boredom setting changed: the wait under way is picked again, the watch follows. */
     refresh(): void {
-        if (this.running)
-            this.scheduleNext();
+        if (!this.running)
+            return;
+        this.scheduleNext();
+        this.watchStillness();
     }
 
     /** Asked for a show: an outing right now, or a gesture where she is when she cannot set off. */
@@ -117,6 +129,46 @@ export class Outings {
         if (!this.running || this.goOut())
             return;
         this.gesture(ON_THE_SPOT_GESTURES);
+    }
+
+    /** A window has kept you waiting long enough for her to tap at it for a while: she finds something else to do. */
+    passTheTime(): void {
+        const now = Date.now();
+        if (!this.running || !this.settings.entertainWhenBored || !this.boredom.isDue(now))
+            return;
+        if (this.goOut())
+            this.boredom.entertained(now);
+    }
+
+    private watchStillness(): void {
+        this.unwatchStillness();
+        if (this.settings.entertainWhenBored)
+            this.stillWatchId = this.idleMonitor.add_idle_watch(STILL_BEFORE_BORED, () => this.comeAndSee());
+    }
+
+    private unwatchStillness(): void {
+        if (this.stillWatchId !== null)
+            this.idleMonitor.remove_watch(this.stillWatchId);
+        this.stillWatchId = null;
+    }
+
+    /**
+     * You are there and have not touched anything for a while: she comes
+     * to the window you were in and says so, or says it from where she is
+     * when that window is next to her or there is none.
+     */
+    private comeAndSee(): void {
+        const now = Date.now();
+        if (!this.boredom.isDue(now))
+            return;
+        if (this.goOut('ennui')) {
+            this.boredom.entertained(now);
+            return;
+        }
+        if (!this.behaviour.gesture('regard'))
+            return;
+        this.behaviour.remark('ennui');
+        this.boredom.entertained(now);
     }
 
     private scheduleNext(): void {
@@ -132,14 +184,19 @@ export class Outings {
         });
     }
 
-    /** False when she is not free to leave her spot, not allowed to crawl, or has nowhere to go. */
-    private goOut(): boolean {
+    /**
+     * False when she is not free to leave her spot, not allowed to crawl,
+     * or has nowhere to go. Sent by your boredom (`ennui`), it is you she
+     * comes to see, and that is what her line is about.
+     */
+    private goOut(line: 'passage' | 'ennui' = 'passage'): boolean {
         if (!this.settings.crawl || visitBlockers(this.presence, this.behaviour, this.inMeeting()).length > 0)
             return false;
-        const sight = pickSight(this.sights(), this.positioner.position, SHORTEST_TRIP * this.sprite.size, Math.random);
+        const sights = line === 'ennui' ? this.sights().filter(sight => sight.kind === 'drop-in') : this.sights();
+        const sight = pickSight(sights, this.positioner.position, SHORTEST_TRIP * this.sprite.size, Math.random);
         if (!sight)
             return false;
-        if (!this.presence.visit(sight.spot, sight.room, () => this.arrived(sight)))
+        if (!this.presence.visit(sight.spot, sight.room, () => this.arrived(sight, line)))
             return false;
         this.out = true;
         this.cancelReturn?.();
@@ -147,7 +204,7 @@ export class Outings {
         return true;
     }
 
-    private arrived(sight: Sight): void {
+    private arrived(sight: Sight, line: 'passage' | 'ennui'): void {
         this.eyes.lookAt(sight.lookAt, STAY);
         this.cancelGesture?.();
         this.cancelGesture = this.timers.schedule(LOOK_BEFORE_GESTURE, () => {
@@ -158,7 +215,7 @@ export class Outings {
             }
             // The gesture first, the line after it: she came to say something, every other time.
             this.gesture(DROP_IN_GESTURES);
-            this.behaviour.remark('passage');
+            this.behaviour.remark(line);
         });
         this.cancelReturn?.();
         this.cancelReturn = this.timers.schedule(STAY, () => this.headHome());

@@ -38,6 +38,11 @@
       <summary>How often she goes out by herself</summary>
       <description>An outing takes her next to the window you work in, to another window or to a corner of the screen, for a gesture, then home. 0 means never; 1 to 4 mean about every 30, 15, 8 and 4 minutes. "crawl" stays the master switch.</description>
     </key>
+    <key name="entertain-when-bored" type="b">
+      <default>true</default>
+      <summary>Let her do something about your boredom</summary>
+      <description>Nothing touched for a minute and a half with you still at the desk, and she comes to see you; a window title still loading a minute after she started tapping, and she goes out. Once every ten minutes at most. "crawl" stays the master switch for the trips.</description>
+    </key>
     <key name="talk" type="b">
       <default>true</default>
       <summary>Let her talk</summary>

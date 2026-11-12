@@ -92,6 +92,7 @@ export default class CrepePreferences extends ExtensionPreferences {
         const group = new Adw.PreferencesGroup({title: 'Comportement'});
         group.add(spinRow(settings, 'sleep-after-minutes', "S'endort après (minutes)", 'Sans activité clavier ni souris.', 1, 120));
         group.add(switchRow(settings, 'crawl', 'Se promène', 'De temps en temps, elle change de place à la même hauteur.'));
+        group.add(switchRow(settings, 'entertain-when-bored', "Me distrait quand je m'ennuie", "Elle vient te voir après une minute et demie sans clavier ni souris, et s'occupe quand un chargement traîne. Une fois toutes les dix minutes au plus."));
         group.add(switchRow(settings, 'talk', 'Parle', 'Lâche une courte remarque de temps en temps.'));
         group.add(spinRow(settings, 'crepe-speech', `Parle ${word} (%)`, `0 : toujours en clair, 100 : toujours en ${word}, la phrase lisible en petit dessous`, 0, 100));
         group.add(switchRow(settings, 'react-to-notifications', 'Réagit aux notifications', "Sursaute à l'arrivée ; facepalm ou pouce levé selon les mots-clés."));

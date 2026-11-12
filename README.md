@@ -60,7 +60,8 @@ disabling the extension. Settings live in the extension's preferences:
   which she goes to bed by herself (0 turns it off, default 20);
 - minutes of continuous activity before she suggests a break (0 turns
   it off, default 50);
-- crawling, talking, perching on the focused window (off by default);
+- crawling, talking, perching on the focused window (off by default),
+  and "Me distrait quand je m'ennuie" (on by default);
 - "Suit la souris des yeux" (on by default), "S'écarte de la fenêtre
   active" (on by default) and "Couche": above the windows (default) or
   behind them;
@@ -335,6 +336,14 @@ gnome-extensions prefs crepe@aceep.github.io
   chose" in her menu, or its shortcut, sends her out at once; when she
   cannot go anywhere she makes a gesture where she is (applause, a head
   scratch, a wave or a thumbs up), unless she sleeps, sulks or focuses.
+- With "Me distrait quand je m'ennuie" (on by default), your boredom
+  sends her out too, once every ten minutes at most. Nothing touched for
+  a minute and a half while you are still at the desk, and she comes to
+  the window you were in, makes her gesture and says so (`ennui`); when
+  that window is next to her already, or there is none, she glances at
+  the pointer and says it from where she is. A window title still
+  loading a minute after she started tapping, and she goes out as she
+  would on her own, then comes back to her tapping if it is not over.
 
 ## Tenues
 
@@ -588,7 +597,8 @@ gdbus call --session --dest org.gnome.Shell --object-path /io/github/aceep/Crepe
 | `src/curiosity.ts` | When she goes to see the room you work in and when she comes back, and her game with a pointer left alone. No GNOME dependency |
 | `src/visits.ts` | Visits to another room and to the pointer: where the focus and the pointer are, where she goes, and the way back |
 | `src/antics.ts` | How often she goes out by herself, which sight she picks and the gestures she makes there. No GNOME dependency |
-| `src/outings.ts` | Her outings: the windows and corners worth one, the trip there, the gesture and the way home, by herself or on demand |
+| `src/outings.ts` | Her outings: the windows and corners worth one, the trip there, the gesture and the way home, by herself, on demand or sent by your boredom |
+| `src/boredom.ts` | How long a stillness or a wait must last before she does something about it, and how often she may. No GNOME dependency |
 | `src/drag.ts` | Click versus drag on the hitbox, pointer grab while she is carried |
 | `src/menu.ts` | Right-click menu: preferences, a show on demand, focus session, crawl and talk switches, off-screen and hide entries, temporary mute offer, conversation entries |
 | `src/behaviour.ts` | Blinks, rare fidgets, crawling, sleep on idle and at bedtime, wave on return, reactions, impatient tapping, hush, pestering, break reminder, focus sessions, trips she is sent on, events worth a line |

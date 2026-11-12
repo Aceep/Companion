@@ -40,6 +40,7 @@ export type SettingsKey =
     | 'comment-interval-minutes'
     | 'crawl-interval-minutes'
     | 'liveliness'
+    | 'entertain-when-bored'
     | 'homesick-percent'
     | 'focus-minutes'
     | 'focus-dnd'
@@ -182,6 +183,11 @@ export class CrepeSettings {
     /** How often she goes out by herself, from 0 (never) to 4; `antics.ts` turns it into a wait. */
     get liveliness(): number {
         return this.gsettings.get_int('liveliness');
+    }
+
+    /** Come and see you, or find something to do, when you seem to be waiting for something. */
+    get entertainWhenBored(): boolean {
+        return this.gsettings.get_boolean('entertain-when-bored');
     }
 
     /** Chance, between 0 and 1, that a calm octopus crawls back after a drop. */

@@ -101,7 +101,7 @@ EVENEMENTS = [
     "perplexe", "cerveau_absent", "cerveau_fatigue", "cerveau_panne", "depart", "retour_furieuse",
     "tache_terminee", "attention", "pipeline_echec", "ticket_nouveau", "tickets_ouverts", "travail_non_commite",
     "machine", "agenda", "commande_echec", "commande_longue", "fin_concentration", "reunion_fin_resume",
-    "reunion_fin_rien", "esquive", "curieuse", "souris", "passage", "lundi", "hiver", "printemps", "ete", "automne",
+    "reunion_fin_rien", "esquive", "curieuse", "souris", "passage", "ennui", "lundi", "hiver", "printemps", "ete", "automne",
     "bilan", "tenue_fete", "tenue_vendredi", "tenue_hiver",
     "tenue_ete", "encre", "pense_bete", "pense_bete_relance", "pense_bete_ok", "pense_bete_incompris",
     "pense_bete_en_retard", "pense_bete_plein", "rappel_pipeline", "rappel_commandes", "rappel_bouderie",
