@@ -544,5 +544,23 @@
     "boucle": true,
     "usage": "Bouderie, les yeux tournés vers la souris (en haut à gauche) : menace_tenue avec les yeux décalés, dérivée par scripts/make-eyes.py",
     "planche": "menace_yeux_nord_ouest/menace_yeux_nord_ouest_planche.png"
+  },
+  "lecture": {
+    "images": 9,
+    "taille": "80x80",
+    "durees_ms": [
+      1800,
+      140,
+      140,
+      140,
+      140,
+      140,
+      140,
+      140,
+      1800
+    ],
+    "boucle": true,
+    "usage": "Lit, en boucle, quand elle est tranquille depuis un moment : une page tournée de temps en temps",
+    "planche": "lecture/lecture_planche.png"
   }
 }
