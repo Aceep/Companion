@@ -598,5 +598,23 @@
     "boucle": true,
     "usage": "Jongle avec trois balles, en boucle, quand elle est tranquille depuis un moment",
     "planche": "jonglage/jonglage_planche.png"
+  },
+  "grignotage": {
+    "images": 9,
+    "taille": "80x80",
+    "durees_ms": [
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      220
+    ],
+    "boucle": true,
+    "usage": "Grignote un cookie, en boucle, quand elle est tranquille depuis un moment : elle mâche, une miette tombe",
+    "planche": "grignotage/grignotage_planche.png"
   }
 }

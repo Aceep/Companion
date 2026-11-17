@@ -346,12 +346,13 @@ gnome-extensions prefs crepe@aceep.github.io
   would on her own, then comes back to her tapping if it is not over.
 - Every so often too, as "Vivacité" says (never at the lowest notch,
   then about every 40, 20, 12 and 6 minutes), she takes up a pastime
-  where she is: she reads, knits or juggles, for 20 to 45 seconds,
-  without a word. Only
+  where she is: she reads, knits, juggles or has a snack, for 20 to 45
+  seconds, without a word. Only
   from her resting pose, and not while she sulks, focuses, taps, sleeps
   or is away; a reaction, a click, an outing, being picked up or a focus
   session puts it down at once. A pack draws any of them (`lecture`,
-  `tricot`, `jonglage`); without any, she has no pastime.
+  `tricot`, `jonglage`,
+  `grignotage`); without any, she has no pastime.
 
 ## Tenues
 

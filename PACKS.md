@@ -127,6 +127,7 @@ Optionnelles, avec ce qu'elle fait quand elles manquent :
 | `lecture` | 9 | oui | Il lit, en boucle, quand il est tranquille depuis un moment | Une occupation de moins ; sans aucune, il ne s'occupe pas |
 | `tricot` | 9 | oui | Il tricote, en boucle, quand il est tranquille depuis un moment | Une occupation de moins |
 | `jonglage` | 9 | oui | Il jongle, en boucle, quand il est tranquille depuis un moment | Une occupation de moins |
+| `grignotage` | 9 | oui | Il grignote, en boucle, quand il est tranquille depuis un moment | Une occupation de moins |
 
 La bouderie avec quelque chose en main, tout ou rien (les quatre, ou
 aucune) :
