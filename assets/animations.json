@@ -580,5 +580,23 @@
     "boucle": true,
     "usage": "Tricote, en boucle, quand elle est tranquille depuis un moment : les aiguilles qui vont et viennent",
     "planche": "tricot/tricot_planche.png"
+  },
+  "jonglage": {
+    "images": 9,
+    "taille": "80x80",
+    "durees_ms": [
+      110,
+      110,
+      110,
+      110,
+      110,
+      110,
+      110,
+      110,
+      110
+    ],
+    "boucle": true,
+    "usage": "Jongle avec trois balles, en boucle, quand elle est tranquille depuis un moment",
+    "planche": "jonglage/jonglage_planche.png"
   }
 }

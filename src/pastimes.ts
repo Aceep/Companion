@@ -4,7 +4,7 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
 /** What she can busy herself with when left alone, each a looped animation a pack may lack. */
-export const PASTIMES: readonly string[] = ['lecture', 'tricot'];
+export const PASTIMES: readonly string[] = ['lecture', 'tricot', 'jonglage'];
 /** Average wait between two pastimes at each notch of the liveliness setting; 0 is never. */
 const PASTIME_EVERY: readonly number[] = [0, 40 * MINUTE, 20 * MINUTE, 12 * MINUTE, 6 * MINUTE];
 /** Each wait is picked around the average, like her outings: never like clockwork. */

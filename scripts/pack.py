@@ -44,7 +44,7 @@ REMPLACANTES = [
 MIROIRS = [("marche_gauche", "marche_droite")]
 GESTES_OPTIONNELS = ["respiration", "soupir", "baillement", "coucou", "chut", "tapote", "regard_droite", "regard_gauche"]
 # Les occupations de src/pastimes.ts : chacune en boucle, un pack peut en dessiner une partie.
-OCCUPATIONS = ["lecture", "tricot"]
+OCCUPATIONS = ["lecture", "tricot", "jonglage"]
 GROUPE_MENACE = ["menace", "menace_tenue", "menace_clignement", "menace_rangee"]
 DIRECTIONS = ["nord", "nord_est", "est", "sud_est", "sud", "sud_ouest", "ouest", "nord_ouest"]
 GROUPES_YEUX = [("attente", "yeux"), ("menace_tenue", "menace_yeux")]
@@ -84,6 +84,7 @@ DEFAUTS: dict[str, tuple[int, bool, str]] = {
     "tapote": (110, True, "Tapote d'impatience, en boucle devant un chargement qui traîne"),
     "lecture": (200, True, "Lit, en boucle, quand elle est tranquille depuis un moment"),
     "tricot": (160, True, "Tricote, en boucle, quand elle est tranquille depuis un moment"),
+    "jonglage": (110, True, "Jongle, en boucle, quand elle est tranquille depuis un moment"),
     "chut": (180, False, "Chut : les notifications viennent d'être coupées"),
     "pointer": (200, False, "Pointe vers la droite : une fenêtre ou une bannière de ce côté (le miroir sert pour la gauche)"),
     "regard_droite": (450, False, "Coup d'œil vers la droite, vers la souris"),
