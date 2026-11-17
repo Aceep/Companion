@@ -410,7 +410,10 @@ export default class CrepeExtension extends Extension {
             settings.onChanged('crawl', () => behaviour.refresh());
             settings.onChanged('crawl-interval-minutes', () => behaviour.refresh());
             settings.onChanged('comment-interval-minutes', () => behaviour.refresh());
-            settings.onChanged('liveliness', () => outings.refresh());
+            settings.onChanged('liveliness', () => {
+                outings.refresh();
+                behaviour.refresh();
+            });
             settings.onChanged('entertain-when-bored', () => outings.refresh());
             settings.onChanged('stats', () => stats.settingChanged());
             settings.onChanged('hide-during-screencast', () => this.syncMeeting());

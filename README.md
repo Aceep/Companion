@@ -67,7 +67,7 @@ disabling the extension. Settings live in the extension's preferences:
   behind them;
 - under "Rythme": "Vivacité", a slider from "Calme" to "Agitée" for how
   often she goes out by herself (0 never, then about every 30, 15, 8 and
-  4 minutes; default 2), and the shortcut that asks her to do something
+  4 minutes; default 2) and takes up a pastime, and the shortcut that asks her to do something
   right now (`Super+J` by default); the average minutes between two idle
   remarks (default
   30) and two crawls of her own (default 5), each wait picked between two
@@ -344,6 +344,12 @@ gnome-extensions prefs crepe@aceep.github.io
   the pointer and says it from where she is. A window title still
   loading a minute after she started tapping, and she goes out as she
   would on her own, then comes back to her tapping if it is not over.
+- Every so often too, as "Vivacité" says (never at the lowest notch,
+  then about every 40, 20, 12 and 6 minutes), she takes up a pastime
+  where she is: she reads, for 20 to 45 seconds, without a word. Only
+  from her resting pose, and not while she sulks, focuses, taps, sleeps
+  or is away; a reaction, a click, an outing, being picked up or a focus
+  session puts it down at once. A pack without `lecture` has no pastime.
 
 ## Tenues
 
@@ -597,6 +603,7 @@ gdbus call --session --dest org.gnome.Shell --object-path /io/github/aceep/Crepe
 | `src/curiosity.ts` | When she goes to see the room you work in and when she comes back, and her game with a pointer left alone. No GNOME dependency |
 | `src/visits.ts` | Visits to another room and to the pointer: where the focus and the pointer are, where she goes, and the way back |
 | `src/antics.ts` | How often she goes out by herself, which sight she picks and the gestures she makes there. No GNOME dependency |
+| `src/pastimes.ts` | Which pastime she takes up when left alone, how often and for how long. No GNOME dependency |
 | `src/outings.ts` | Her outings: the windows and corners worth one, the trip there, the gesture and the way home, by herself, on demand or sent by your boredom |
 | `src/boredom.ts` | How long a stillness or a wait must last before she does something about it, and how often she may. No GNOME dependency |
 | `src/drag.ts` | Click versus drag on the hitbox, pointer grab while she is carried |

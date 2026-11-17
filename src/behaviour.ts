@@ -4,6 +4,7 @@ import {Recollection} from './context.js';
 import type {Point} from './geometry.js';
 import {gazePose, restPoseOf, type GazeDirection, type GazeHolder} from './gaze.js';
 import {Annoyance, type MoodLevel, type PokeKind} from './mood.js';
+import {nextPastimeDelay, pastimeDurationMs, pickPastime} from './pastimes.js';
 import {IDLE_ANIMATION, type AnimationPlayer} from './player.js';
 import type {Positioner} from './positioner.js';
 import type {CrepeSettings} from './settings.js';
@@ -167,6 +168,10 @@ export class IdleBehaviour implements GazeHolder {
     private cancelFuryEnd: (() => void) | null = null;
     private cancelFocusEnd: (() => void) | null = null;
     private cancelBriefTap: (() => void) | null = null;
+    private cancelPastime: (() => void) | null = null;
+    private cancelPastimeEnd: (() => void) | null = null;
+    /** The pastime last taken up, until it is put down or something else replaced it. */
+    private pastime: string | null = null;
     /** In a focus session, until its timer or `setFocus(0)` ends it. */
     private focusing = false;
     /** Stormed off the screen, until the fury timer brings her back. */
@@ -226,6 +231,7 @@ export class IdleBehaviour implements GazeHolder {
         this.scheduleFidget();
         this.scheduleCrawl();
         this.scheduleComment();
+        this.schedulePastime();
         // Hidden mid-sulk: the end-of-sulk timer went with stop(), and nothing else would restart the fidgets.
         if (this.mood.isSulking)
             this.scheduleSulkEnd();
@@ -254,6 +260,11 @@ export class IdleBehaviour implements GazeHolder {
         this.cancelFuryEnd = null;
         this.cancelBriefTap?.();
         this.cancelBriefTap = null;
+        this.cancelPastime?.();
+        this.cancelPastime = null;
+        this.cancelPastimeEnd?.();
+        this.cancelPastimeEnd = null;
+        this.pastime = null;
         // Hidden or disabled, the session ends without a word; whoever turned the banners off gets to restore them.
         this.endFocus(false);
         // Hidden or disabled while gone: shown again she is home, still sulking but no longer storming off.
@@ -401,6 +412,7 @@ export class IdleBehaviour implements GazeHolder {
         this.cancelComment?.();
         this.cancelComment = null;
         this.stopTapping();
+        this.putPastimeDown();
         this.focusListener(true);
         return true;
     }
@@ -680,6 +692,7 @@ export class IdleBehaviour implements GazeHolder {
             return;
         this.disarmSleepWatch();
         this.armSleepWatch();
+        this.schedulePastime();
         // Asleep, carried or crawling, whatever ends it reschedules both with the new settings.
         if (this.asleep || this.dragging || this.crawling)
             return;
@@ -1148,6 +1161,60 @@ export class IdleBehaviour implements GazeHolder {
             this.scheduleFidget();
             this.scheduleCrawl();
         });
+    }
+
+    /**
+     * Her own timer, kept through everything but stop(): when it comes she
+     * takes up a pastime only if she is resting with nothing else on, and
+     * otherwise waits for the next one. The wait is counted from the start
+     * of the last one, so an interrupted pastime does not stop the next.
+     */
+    private schedulePastime(): void {
+        this.cancelPastime?.();
+        this.cancelPastime = null;
+        const delay = nextPastimeDelay(this.settings.liveliness, Math.random);
+        if (delay === null)
+            return;
+        this.cancelPastime = this.timers.schedule(delay, () => {
+            this.cancelPastime = null;
+            this.takeUpPastime();
+            this.schedulePastime();
+        });
+    }
+
+    /**
+     * Loops a pastime for a while, then back to resting. Anything that
+     * plays something else (a reaction, a click, a trip, being carried)
+     * ends it on the spot; the end timer then finds nothing to stop.
+     */
+    private takeUpPastime(): void {
+        if (!this.running || this.asleep || this.away || this.crawling || this.dragging || this.tapping ||
+            this.focusing || this.mood.isSulking || !this.isResting(this.player.currentName))
+            return;
+        const pastime = pickPastime(name => this.player.has(name), Math.random);
+        if (pastime === null)
+            return;
+        this.cancelBlink?.();
+        this.cancelBlink = null;
+        this.cancelFidget?.();
+        this.cancelFidget = null;
+        this.player.play(pastime);
+        this.pastime = pastime;
+        this.cancelPastimeEnd?.();
+        this.cancelPastimeEnd = this.timers.schedule(pastimeDurationMs(Math.random), () => this.putPastimeDown());
+    }
+
+    /** Back to resting if the pastime is still what she shows; whatever replaced it has its own plans. */
+    private putPastimeDown(): void {
+        this.cancelPastimeEnd?.();
+        this.cancelPastimeEnd = null;
+        const pastime = this.pastime;
+        this.pastime = null;
+        if (pastime === null || this.player.currentName !== pastime)
+            return;
+        this.player.play(this.restFrame);
+        this.scheduleBlink();
+        this.scheduleFidget();
     }
 
     private pickFidget(): string {

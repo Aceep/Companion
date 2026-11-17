@@ -42,7 +42,7 @@ REMPLACANTES = [
     ("endormie", "attente"),
 ]
 MIROIRS = [("marche_gauche", "marche_droite")]
-GESTES_OPTIONNELS = ["respiration", "soupir", "baillement", "coucou", "chut", "tapote", "regard_droite", "regard_gauche"]
+GESTES_OPTIONNELS = ["respiration", "soupir", "baillement", "coucou", "chut", "tapote", "regard_droite", "regard_gauche", "lecture"]
 GROUPE_MENACE = ["menace", "menace_tenue", "menace_clignement", "menace_rangee"]
 DIRECTIONS = ["nord", "nord_est", "est", "sud_est", "sud", "sud_ouest", "ouest", "nord_ouest"]
 GROUPES_YEUX = [("attente", "yeux"), ("menace_tenue", "menace_yeux")]
@@ -79,6 +79,7 @@ DEFAUTS: dict[str, tuple[int, bool, str]] = {
     "applaudissement": (160, False, "Applaudissement lent et ironique : un succès après plusieurs erreurs"),
     "gratter": (140, False, "Se gratte la tête : la même erreur pour la troisième fois"),
     "tapote": (110, True, "Tapote d'impatience, en boucle devant un chargement qui traîne"),
+    "lecture": (200, True, "Lit, en boucle, quand elle est tranquille depuis un moment"),
     "chut": (180, False, "Chut : les notifications viennent d'être coupées"),
     "pointer": (200, False, "Pointe vers la droite : une fenêtre ou une bannière de ce côté (le miroir sert pour la gauche)"),
     "regard_droite": (450, False, "Coup d'œil vers la droite, vers la souris"),
@@ -497,11 +498,13 @@ def passe_en_revue(presentes: set[str], rapport: Rapport) -> None:
         rapport.notes.append(f"Sans « {animation} », elle joue « {source} » à la place.")
 
     manquantes = [nom for nom in CONNUES if nom not in presentes]
-    gestes = [nom for nom in manquantes if nom in GESTES_OPTIONNELS and nom != "tapote"]
+    gestes = [nom for nom in manquantes if nom in GESTES_OPTIONNELS and nom not in ("tapote", "lecture")]
     if gestes:
         rapport.notes.append("Sans " + ", ".join(f"« {nom} »" for nom in gestes) + " : pas de geste, la réplique seule.")
     if "tapote" in manquantes:
         rapport.notes.append("Sans « tapote » : pas d'impatience devant un chargement qui traîne.")
+    if "lecture" in manquantes:
+        rapport.notes.append("Sans « lecture » : pas d'occupation quand elle est tranquille.")
     if all(nom in manquantes for nom in GROUPE_MENACE):
         rapport.notes.append("Sans « menace » : elle boude en pose d'attente.")
     for pose_repos, prefixe in GROUPES_YEUX:

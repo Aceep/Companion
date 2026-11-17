@@ -10,7 +10,7 @@ import {
 const CREPE_ANIMATIONS = [
     'respiration', 'soupir', 'endormie', 'baillement', 'regard_droite', 'regard_gauche', 'pouce', 'facepalm',
     'sursaut', 'coucou', 'menace', 'marche_droite', 'marche_gauche', 'attente', 'clignement', 'applaudissement',
-    'tapote', 'chut', 'pointer', 'gratter', 'menace_tenue', 'menace_clignement', 'menace_rangee',
+    'tapote', 'chut', 'pointer', 'gratter', 'menace_tenue', 'menace_clignement', 'menace_rangee', 'lecture',
     ...EYE_DIRECTIONS.map(direction => `yeux_${direction}`),
     ...EYE_DIRECTIONS.map(direction => `menace_yeux_${direction}`),
 ];

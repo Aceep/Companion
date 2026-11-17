@@ -107,7 +107,7 @@ export const MIRRORED_WHEN_MISSING: ReadonlyArray<readonly [animation: string, m
 
 /** Gestures she does without when they are missing: the line comes alone, or nothing happens. */
 export const OPTIONAL_GESTURES = [
-    'respiration', 'soupir', 'baillement', 'coucou', 'chut', 'tapote', 'regard_droite', 'regard_gauche',
+    'respiration', 'soupir', 'baillement', 'coucou', 'chut', 'tapote', 'regard_droite', 'regard_gauche', 'lecture',
 ] as const;
 
 /** The sulk with something held: all four or none, a half-drawn sulk would mix two poses. */
@@ -210,11 +210,14 @@ export function reviewAnimations(names: Iterable<string>): AnimationReview {
     }
 
     const missing = KNOWN_ANIMATIONS.filter(name => !present.has(name));
-    const gesturesMissing = missing.filter(name => (OPTIONAL_GESTURES as readonly string[]).includes(name) && name !== 'tapote');
+    const gesturesMissing = missing.filter(name =>
+        (OPTIONAL_GESTURES as readonly string[]).includes(name) && name !== 'tapote' && name !== 'lecture');
     if (gesturesMissing.length > 0)
         notes.push(`Sans ${gesturesMissing.map(name => `« ${name} »`).join(', ')} : pas de geste, la réplique seule.`);
     if (missing.includes('tapote'))
         notes.push('Sans « tapote » : pas d\'impatience devant un chargement qui traîne.');
+    if (missing.includes('lecture'))
+        notes.push('Sans « lecture » : pas d\'occupation quand elle est tranquille.');
     if (MENACE_GROUP.every(name => missing.includes(name)))
         notes.push('Sans « menace » : elle boude en pose d\'attente.');
     for (const [restPose, prefix] of EYE_POSE_GROUPS) {

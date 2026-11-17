@@ -124,6 +124,7 @@ Optionnelles, avec ce qu'elle fait quand elles manquent :
 | `pointer` | 9 | non | Il pointe vers la **droite** : une fenêtre ou une bannière de ce côté. L'extension le retourne pour la gauche | Un sursaut à la place |
 | `regard_droite` | 6 | non | Un coup d'œil vers la droite, vers la souris | Pas de geste |
 | `regard_gauche` | 6 | non | Un coup d'œil vers la gauche | Pas de geste |
+| `lecture` | 9 | oui | Il lit, en boucle, quand il est tranquille depuis un moment | Pas d'occupation |
 
 La bouderie avec quelque chose en main, tout ou rien (les quatre, ou
 aucune) :
