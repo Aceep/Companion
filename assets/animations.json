@@ -562,5 +562,23 @@
     "boucle": true,
     "usage": "Lit, en boucle, quand elle est tranquille depuis un moment : une page tournée de temps en temps",
     "planche": "lecture/lecture_planche.png"
+  },
+  "tricot": {
+    "images": 9,
+    "taille": "80x80",
+    "durees_ms": [
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      160
+    ],
+    "boucle": true,
+    "usage": "Tricote, en boucle, quand elle est tranquille depuis un moment : les aiguilles qui vont et viennent",
+    "planche": "tricot/tricot_planche.png"
   }
 }
