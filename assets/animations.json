@@ -596,7 +596,7 @@
       110
     ],
     "boucle": true,
-    "usage": "Jongle avec trois balles, en boucle, quand elle est tranquille depuis un moment",
+    "usage": "Jongle avec trois balles, en boucle, quand elle est tranquille depuis un moment : un bras lance haut, l'autre renvoie bas, chacun son tour",
     "planche": "jonglage/jonglage_planche.png"
   },
   "grignotage": {
