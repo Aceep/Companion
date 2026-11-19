@@ -1,6 +1,6 @@
 import Meta from 'gi://Meta';
 
-import {livelinessFactor} from './antics.js';
+import {BUSY_RETRY_MS, livelinessFactor} from './antics.js';
 import {Recollection} from './context.js';
 import type {Point} from './geometry.js';
 import {gazePose, restPoseOf, type GazeDirection, type GazeHolder} from './gaze.js';
@@ -1188,11 +1188,17 @@ export class IdleBehaviour implements GazeHolder {
         const delay = nextPastimeDelay(this.settings.liveliness, Math.random);
         if (delay === null)
             return;
-        this.cancelPastime = this.timers.schedule(delay, () => {
-            this.cancelPastime = null;
-            this.takeUpPastime();
-            this.schedulePastime();
-        });
+        this.cancelPastime = this.timers.schedule(delay, () => this.takeUpPastimeOnTime());
+    }
+
+    /** A pastime is due; busy for a moment she tries again shortly, otherwise the next one is picked. */
+    private takeUpPastimeOnTime(): void {
+        this.cancelPastime = null;
+        if (this.takeUpPastime() === 'busy') {
+            this.cancelPastime = this.timers.schedule(BUSY_RETRY_MS, () => this.takeUpPastimeOnTime());
+            return;
+        }
+        this.schedulePastime();
     }
 
     /**
@@ -1200,13 +1206,18 @@ export class IdleBehaviour implements GazeHolder {
      * plays something else (a reaction, a click, a trip, being carried)
      * ends it on the spot; the end timer then finds nothing to stop.
      */
-    private takeUpPastime(): void {
-        if (!this.running || this.asleep || this.away || this.crawling || this.dragging || this.tapping ||
-            this.focusing || this.mood.isSulking || !this.isResting(this.player.currentName))
-            return;
+    /**
+     * `busy`: mid-crawl, carried, tapping or mid-gesture, over soon. `unwilling`:
+     * asleep, away, focusing, sulking, or with no pastime drawn.
+     */
+    private takeUpPastime(): 'taken' | 'busy' | 'unwilling' {
+        if (!this.running || this.asleep || this.away || this.focusing || this.mood.isSulking)
+            return 'unwilling';
+        if (this.crawling || this.dragging || this.tapping || !this.isResting(this.player.currentName))
+            return 'busy';
         const pastime = choosePastime(name => this.player.has(name), this.musicPlaying(), Math.random);
         if (pastime === null)
-            return;
+            return 'unwilling';
         this.cancelBlink?.();
         this.cancelBlink = null;
         this.cancelFidget?.();
@@ -1217,6 +1228,7 @@ export class IdleBehaviour implements GazeHolder {
         this.cancelPastimeEnd = this.timers.schedule(pastimeDurationMs(Math.random), () => this.putPastimeDown());
         if (pastime === DANCE)
             this.checkDanceMusic();
+        return 'taken';
     }
 
     /** A dance stops with the music, not only when its time is up. */

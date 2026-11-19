@@ -3,11 +3,13 @@ import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {
+    BUSY_RETRY_MS,
     DROP_IN_GESTURES,
     EXPLORE_GESTURES,
     ON_THE_SPOT_GESTURES,
     inRandomOrder,
     nextOutingDelay,
+    onlyBusy,
     pickSight,
     type Sight,
 } from './antics.js';
@@ -177,11 +179,17 @@ export class Outings {
         const delay = nextOutingDelay(this.settings.liveliness, Math.random);
         if (delay === null)
             return;
-        this.cancelNext = this.timers.schedule(delay, () => {
-            this.cancelNext = null;
-            this.goOut();
-            this.scheduleNext();
-        });
+        this.cancelNext = this.timers.schedule(delay, () => this.setOffOnTime());
+    }
+
+    /** Her own outing is due; carried or mid-crawl she tries again shortly, otherwise the next one is picked. */
+    private setOffOnTime(): void {
+        this.cancelNext = null;
+        if (!this.goOut() && onlyBusy(visitBlockers(this.presence, this.behaviour, this.inMeeting()))) {
+            this.cancelNext = this.timers.schedule(BUSY_RETRY_MS, () => this.setOffOnTime());
+            return;
+        }
+        this.scheduleNext();
     }
 
     /**

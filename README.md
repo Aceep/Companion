@@ -353,8 +353,10 @@ gnome-extensions prefs crepe@aceep.github.io
   then about every 25, 12, 6 and 3 minutes), she takes up a pastime
   where she is: she reads, knits, juggles or has a snack, for 20 to 45
   seconds, without a word. Only
-  from her resting pose, and not while she sulks, focuses, taps, sleeps
-  or is away; a reaction, a click, an outing, being picked up or a focus
+  from her resting pose, and not while she sulks, focuses, sleeps or is
+  away; due mid-gesture, mid-crawl, carried or tapping, she tries again
+  15 seconds later, and so does an outing due while she is carried or
+  crawling. A reaction, a click, an outing, being picked up or a focus
   session puts it down at once. A pack draws any of them (`lecture`,
   `tricot`, `jonglage`,
   `grignotage`); without any, she has no pastime. While a player on

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
 
-import {LIVELIEST, inRandomOrder, livelinessFactor, nextOutingDelay, outingIntervalMs, pickSight, type Sight} from '../src/antics.js';
+import {
+    LIVELIEST, inRandomOrder, livelinessFactor, nextOutingDelay, onlyBusy, outingIntervalMs, pickSight, type Sight,
+} from '../src/antics.js';
 
 const HERE = {x: 100, y: 0};
 const MIN_DISTANCE = 200;
@@ -55,6 +57,28 @@ describe('livelinessFactor', () => {
 
     it('reads a negative value as the lowest notch', () => {
         assert.equal(livelinessFactor(-1), livelinessFactor(0));
+    });
+});
+
+describe('onlyBusy', () => {
+    it('is false with nothing in her way', () => {
+        assert.equal(onlyBusy([]), false);
+    });
+
+    it('is true while she is carried', () => {
+        assert.equal(onlyBusy(['carried']), true);
+    });
+
+    it('is true while she crawls', () => {
+        assert.equal(onlyBusy(['crawling']), true);
+    });
+
+    it('is false while she sleeps', () => {
+        assert.equal(onlyBusy(['asleep']), false);
+    });
+
+    it('is false when a lasting reason comes with a brief one', () => {
+        assert.equal(onlyBusy(['crawling', 'focus']), false);
     });
 });
 

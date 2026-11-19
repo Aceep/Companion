@@ -1,6 +1,8 @@
+import type {VisitBlocker} from './curiosity.js';
 import type {Point} from './geometry.js';
 
-const MINUTE = 60 * 1000;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
 
 /** The top notch of the liveliness setting. */
 export const LIVELIEST = 4;
@@ -15,6 +17,10 @@ const OUTING_EVERY: readonly number[] = [0, 20 * MINUTE, 10 * MINUTE, 5 * MINUTE
 const LIVELINESS_FACTOR: readonly number[] = [2, 1.5, 1, 0.6, 0.35];
 /** Each wait is picked around the average, like her crawls: never like clockwork. */
 const INTERVAL_SPREAD: [number, number] = [2 / 3, 4 / 3];
+/** Due while she was only busy for a moment: she tries again this soon rather than a whole wait later. */
+export const BUSY_RETRY_MS = 15 * SECOND;
+/** What keeps her from an outing for a moment only; anything else is her wish or yours, and the turn is skipped. */
+const BRIEF_BLOCKERS: readonly VisitBlocker[] = ['carried', 'crawling'];
 
 /** Looking in on you: a wave, a sigh, or a glance at the pointer. */
 export const DROP_IN_GESTURES: readonly string[] = ['coucou', 'soupir', 'regard'];
@@ -42,6 +48,11 @@ export function nextOutingDelay(liveliness: number, random: () => number): numbe
         return null;
     const [low, high] = INTERVAL_SPREAD;
     return Math.round(average * (low + random() * (high - low)));
+}
+
+/** Whether what keeps her from an outing is over soon, so it is worth trying again shortly. */
+export function onlyBusy(blockers: readonly VisitBlocker[]): boolean {
+    return blockers.length > 0 && blockers.every(blocker => BRIEF_BLOCKERS.includes(blocker));
 }
 
 /** `drop-in`: by the window you work in. `explore`: something else on the screen, a window or a corner. */
