@@ -30,13 +30,13 @@
       <range min="0" max="60"/>
       <default>5</default>
       <summary>Average minutes between two crawls of her own</summary>
-      <description>Each wait is picked between two thirds and four thirds of this. 0 means she never crawls by herself; "crawl" stays the master switch.</description>
+      <description>At the middle notch of "liveliness"; the other notches scale it, from twice as long when calmest to about a third when liveliest. Each wait is picked between two thirds and four thirds of that. 0 means she never crawls by herself; "crawl" stays the master switch.</description>
     </key>
     <key name="liveliness" type="i">
       <range min="0" max="4"/>
       <default>2</default>
-      <summary>How often she goes out by herself</summary>
-      <description>An outing takes her next to the window you work in, to another window or to a corner of the screen, for a gesture, then home. 0 means never; 1 to 4 mean about every 30, 15, 8 and 4 minutes. "crawl" stays the master switch.</description>
+      <summary>How lively she is</summary>
+      <description>How often she goes out by herself: an outing takes her next to the window you work in, to another window or to a corner of the screen, for a gesture, then home. 0 means never; 1 to 4 mean about every 20, 10, 5 and 2 minutes. "crawl" stays the master switch. Pastimes follow the same notches (never, then about every 25, 12, 6 and 3 minutes). Crawls, idle remarks and fidgets keep their own intervals at 2 and are multiplied by 2, 1.5, 1, 0.6 and 0.35 from 0 to 4.</description>
     </key>
     <key name="entertain-when-bored" type="b">
       <default>true</default>
@@ -58,7 +58,7 @@
       <range min="0" max="180"/>
       <default>30</default>
       <summary>Average minutes between two idle remarks</summary>
-      <description>Each wait is picked between two thirds and four thirds of this. 0 means no remark for no reason.</description>
+      <description>At the middle notch of "liveliness"; the other notches scale it, from twice as long when calmest to about a third when liveliest. Each wait is picked between two thirds and four thirds of that. 0 means no remark for no reason.</description>
     </key>
     <key name="homesick-percent" type="i">
       <range min="0" max="100"/>

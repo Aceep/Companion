@@ -66,12 +66,15 @@ disabling the extension. Settings live in the extension's preferences:
   active" (on by default) and "Couche": above the windows (default) or
   behind them;
 - under "Rythme": "Vivacité", a slider from "Calme" to "Agitée" for how
-  often she goes out by herself (0 never, then about every 30, 15, 8 and
-  4 minutes; default 2) and takes up a pastime, and the shortcut that asks her to do something
+  often she goes out by herself (0 never, then about every 20, 10, 5 and
+  2 minutes; default 2) and takes up a pastime (never, then about every
+  25, 12, 6 and 3 minutes), and the shortcut that asks her to do something
   right now (`Super+J` by default); the average minutes between two idle
-  remarks (default
-  30) and two crawls of her own (default 5), each wait picked between two
-  thirds and four thirds of it, 0 meaning never; the chance she crawls
+  remarks (default 30) and two crawls of her own (default 5), each wait
+  picked between two thirds and four thirds of it, 0 meaning never. Those
+  two, and her fidgets (every one to three minutes), are the middle notch
+  of "Vivacité": the slider multiplies them by 2, 1.5, 1, 0.6 and 0.35
+  from "Calme" to "Agitée"; the chance she crawls
   back after being dropped (default 25 %); the length of a focus session
   (default 45 minutes) and whether it turns notification banners off
   (on by default); the evening recap and its hour (on, 18 by default);
@@ -94,9 +97,10 @@ gnome-extensions prefs crepe@aceep.github.io
 
 ## What she does
 
-- Sits still and blinks every few seconds. Once or twice a minute she
-  breathes, sighs, yawns, glances towards the pointer, scratches her
-  head or taps a tentacle for three seconds.
+- Sits still and blinks every few seconds. Every one to three minutes
+  (more or less often as "Vivacité" says) she breathes, sighs, yawns,
+  glances towards the pointer, scratches her head or taps a tentacle
+  for three seconds.
 - Falls asleep after a configurable idle time, waves when you come back.
 - Jumps on any notification. If its title or body contains an error
   keyword she facepalms instead; a success keyword earns a thumbs up.
@@ -123,7 +127,7 @@ gnome-extensions prefs crepe@aceep.github.io
   `pytest`, `chargement`...; the list is a setting) for two minutes or
   more, then stops saying it, earns a thumbs up and a remark about
   patience. If the title turns to an error instead, the facepalm wins.
-- Every few minutes (5 on average, a setting) she crawls sideways to a
+- Every few minutes (5 on average, a setting, scaled by "Vivacité") she crawls sideways to a
   new spot: two times out of three on the monitor she is on, otherwise
   on one she can crawl to beside it, never one above or below.
 - "Se cacher" in her menu sends her crawling to the nearest wall, an
@@ -206,7 +210,8 @@ gnome-extensions prefs crepe@aceep.github.io
 - She talks, a little. A bubble above her head shows a short line when a
   notification arrives, when something fails or succeeds, when you click
   her, when she falls asleep or wakes up, and now and then for no reason
-  (every 30 minutes on average, a setting; 0 turns those off).
+  (every 30 minutes on average, a setting scaled by "Vivacité"; 0 turns
+  those off).
   Greetings get a remark about the hour now and then (morning, evening,
   Friday afternoon). The first greeting or click of the day, before ten,
   tells the time.
@@ -345,7 +350,7 @@ gnome-extensions prefs crepe@aceep.github.io
   loading a minute after she started tapping, and she goes out as she
   would on her own, then comes back to her tapping if it is not over.
 - Every so often too, as "Vivacité" says (never at the lowest notch,
-  then about every 40, 20, 12 and 6 minutes), she takes up a pastime
+  then about every 25, 12, 6 and 3 minutes), she takes up a pastime
   where she is: she reads, knits, juggles or has a snack, for 20 to 45
   seconds, without a word. Only
   from her resting pose, and not while she sulks, focuses, taps, sleeps

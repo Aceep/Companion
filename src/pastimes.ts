@@ -10,7 +10,7 @@ export const DANCE = 'danse';
 /** How often a dance checks the music still plays: the watcher only tells about tracks and long sessions. */
 export const DANCE_CHECK_MS = 5 * SECOND;
 /** Average wait between two pastimes at each notch of the liveliness setting; 0 is never. */
-const PASTIME_EVERY: readonly number[] = [0, 40 * MINUTE, 20 * MINUTE, 12 * MINUTE, 6 * MINUTE];
+const PASTIME_EVERY: readonly number[] = [0, 25 * MINUTE, 12 * MINUTE, 6 * MINUTE, 3 * MINUTE];
 /** Each wait is picked around the average, like her outings: never like clockwork. */
 const INTERVAL_SPREAD: [number, number] = [2 / 3, 4 / 3];
 /** Long enough to be seen at it, short enough not to look stuck. */

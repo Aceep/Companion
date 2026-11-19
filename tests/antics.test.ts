@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
 
-import {LIVELIEST, inRandomOrder, nextOutingDelay, outingIntervalMs, pickSight, type Sight} from '../src/antics.js';
+import {LIVELIEST, inRandomOrder, livelinessFactor, nextOutingDelay, outingIntervalMs, pickSight, type Sight} from '../src/antics.js';
 
-const MINUTE = 60 * 1000;
 const HERE = {x: 100, y: 0};
 const MIN_DISTANCE = 200;
 
@@ -36,18 +35,42 @@ describe('outingIntervalMs', () => {
     });
 });
 
+describe('livelinessFactor', () => {
+    it('leaves the waits as set at the middle notch', () => {
+        assert.equal(livelinessFactor(2), 1);
+    });
+
+    it('slows her down without stopping her at the lowest notch', () => {
+        assert.ok(livelinessFactor(0) > 1);
+    });
+
+    it('gets smaller with each notch', () => {
+        for (let notch = 1; notch <= LIVELIEST; notch++)
+            assert.ok(livelinessFactor(notch) < livelinessFactor(notch - 1));
+    });
+
+    it('reads a value past the top notch as the top notch', () => {
+        assert.equal(livelinessFactor(LIVELIEST + 3), livelinessFactor(LIVELIEST));
+    });
+
+    it('reads a negative value as the lowest notch', () => {
+        assert.equal(livelinessFactor(-1), livelinessFactor(0));
+    });
+});
+
 describe('nextOutingDelay', () => {
     it('is null when she never goes out by herself', () => {
         assert.equal(nextOutingDelay(0, () => 0.5), null);
     });
 
     it('is two thirds of the average at the shortest', () => {
-        assert.equal(nextOutingDelay(2, () => 0), 10 * MINUTE);
+        assert.equal(nextOutingDelay(2, () => 0), Math.round(outingIntervalMs(2) * 2 / 3));
     });
 
     it('stays under four thirds of the average', () => {
+        const average = outingIntervalMs(2);
         const delay = nextOutingDelay(2, () => 0.999);
-        assert.ok(delay !== null && delay < 20 * MINUTE && delay > 19 * MINUTE);
+        assert.ok(delay !== null && delay < average * 4 / 3 && delay > average * 1.3);
     });
 });
 

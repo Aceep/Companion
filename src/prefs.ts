@@ -116,8 +116,8 @@ export default class CrepePreferences extends ExtensionPreferences {
         const group = new Adw.PreferencesGroup({title: 'Rythme'});
         group.add(livelinessRow(settings));
         group.add(shortcutRow(window, settings, ANTICS_SHORTCUT_KEY, 'Raccourci « Fais quelque chose »'));
-        group.add(spinRow(settings, 'comment-interval-minutes', 'Remarques spontanées toutes les (minutes)', 'En moyenne, à un tiers près. 0 = jamais.', 0, 180));
-        group.add(spinRow(settings, 'crawl-interval-minutes', 'Promenades toutes les (minutes)', 'En moyenne, à un tiers près, si elle a le droit de ramper. 0 = jamais.', 0, 60));
+        group.add(spinRow(settings, 'comment-interval-minutes', 'Remarques spontanées toutes les (minutes)', 'En moyenne au milieu de « Vivacité », à un tiers près. 0 = jamais.', 0, 180));
+        group.add(spinRow(settings, 'crawl-interval-minutes', 'Promenades toutes les (minutes)', 'En moyenne au milieu de « Vivacité », à un tiers près, si elle a le droit de ramper. 0 = jamais.', 0, 60));
         group.add(spinRow(settings, 'homesick-percent', 'Retour à sa place après un déplacement (%)', 'Quand elle est calme ; le double si elle est agacée, toujours si elle boude. 0 = jamais.', 0, 100));
         group.add(spinRow(settings, 'focus-minutes', 'Durée du mode concentration (minutes)', 'Lancé depuis son menu. Ni remarques, ni promenades, ni réactions.', 5, 180));
         group.add(switchRow(settings, 'focus-dnd', 'Ne pas déranger pendant la concentration', 'Coupe les bannières de notification, puis les remet comme avant.'));
@@ -356,7 +356,7 @@ function spinRow(settings: Gio.Settings, key: string, title: string, subtitle: s
 function livelinessRow(settings: Gio.Settings): Adw.ActionRow {
     const row = new Adw.ActionRow({
         title: 'Vivacité',
-        subtitle: 'Ses sorties : voir ta fenêtre, une autre ou un coin, un geste, puis retour. De jamais à toutes les 4 minutes environ, si elle a le droit de ramper.',
+        subtitle: 'Ses sorties (de jamais à toutes les 2 minutes environ, si elle a le droit de ramper) et ses occupations. Accélère ou ralentit aussi ses promenades, ses remarques et ses gestes.',
     });
     const adjustment = new Gtk.Adjustment({lower: 0, upper: LIVELIEST, stepIncrement: 1, pageIncrement: 1});
     settings.bind('liveliness', adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);

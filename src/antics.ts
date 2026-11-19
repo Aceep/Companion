@@ -5,7 +5,14 @@ const MINUTE = 60 * 1000;
 /** The top notch of the liveliness setting. */
 export const LIVELIEST = 4;
 /** Average wait between two outings of her own at each notch of the liveliness setting; 0 is never. */
-const OUTING_EVERY: readonly number[] = [0, 30 * MINUTE, 15 * MINUTE, 8 * MINUTE, 4 * MINUTE];
+const OUTING_EVERY: readonly number[] = [0, 20 * MINUTE, 10 * MINUTE, 5 * MINUTE, 2 * MINUTE];
+/**
+ * What the liveliness setting does to her other rhythms, crawls, idle remarks and
+ * fidgets: their own settings are the middle notch, and the calmest notch slows them
+ * down without stopping them. A factor rather than minutes added, so a short
+ * interval and a long one change alike.
+ */
+const LIVELINESS_FACTOR: readonly number[] = [2, 1.5, 1, 0.6, 0.35];
 /** Each wait is picked around the average, like her crawls: never like clockwork. */
 const INTERVAL_SPREAD: [number, number] = [2 / 3, 4 / 3];
 
@@ -20,6 +27,12 @@ export const ON_THE_SPOT_GESTURES: readonly string[] = ['applaudissement', 'grat
 export function outingIntervalMs(liveliness: number): number {
     const notch = Math.min(LIVELIEST, Math.max(0, Math.round(liveliness)));
     return OUTING_EVERY[notch] ?? 0;
+}
+
+/** What to multiply her crawl, remark and fidget waits by at that notch. */
+export function livelinessFactor(liveliness: number): number {
+    const notch = Math.min(LIVELIEST, Math.max(0, Math.round(liveliness)));
+    return LIVELINESS_FACTOR[notch] ?? 1;
 }
 
 /** The wait before her next outing, or null when she never goes out by herself. `random` is in [0, 1). */
