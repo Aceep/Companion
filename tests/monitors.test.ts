@@ -117,26 +117,40 @@ describe('House.clampInto', () => {
 describe('House.crawlRoute', () => {
     it('stops at the edge, drops to the smaller room at the entry, then goes on', () => {
         const house = new House([PRIMARY, SMALL_RIGHT], 0, SIZE);
-        assert.deepEqual(house.crawlRoute({x: 1000, y: 650}, 2500), [
+        assert.deepEqual(house.crawlRoute({x: 1000, y: 650}, {x: 2500, y: 650}), [
             {x: 1920 - SIZE - EDGE_MARGIN, y: 650},
             {x: 1920 + EDGE_MARGIN, y: 720 - SIZE},
             {x: 2500, y: 720 - SIZE},
         ]);
     });
 
+    it('crosses at her height and ends at the height asked for in the room next door', () => {
+        const house = new House([PRIMARY, SMALL_RIGHT], 0, SIZE);
+        assert.deepEqual(house.crawlRoute({x: 1000, y: 650}, {x: 2500, y: 200}), [
+            {x: 1920 - SIZE - EDGE_MARGIN, y: 650},
+            {x: 1920 + EDGE_MARGIN, y: 720 - SIZE},
+            {x: 2500, y: 200},
+        ]);
+    });
+
     it('stops against the edge where it touches nothing at her height', () => {
         const house = new House([PRIMARY, SMALL_RIGHT], 0, SIZE);
-        assert.deepEqual(house.crawlRoute({x: 1000, y: 900}, 2500), [{x: 1920 - SIZE - EDGE_MARGIN, y: 900}]);
+        assert.deepEqual(house.crawlRoute({x: 1000, y: 900}, {x: 2500, y: 900}), [{x: 1920 - SIZE - EDGE_MARGIN, y: 900}]);
     });
 
     it('stops against a wall', () => {
         const house = new House([PRIMARY], 0, SIZE);
-        assert.deepEqual(house.crawlRoute({x: 1000, y: 900}, 5000), [{x: 1920 - SIZE - EDGE_MARGIN, y: 900}]);
+        assert.deepEqual(house.crawlRoute({x: 1000, y: 900}, {x: 5000, y: 900}), [{x: 1920 - SIZE - EDGE_MARGIN, y: 900}]);
     });
 
     it('goes straight there inside one room', () => {
         const house = new House([PRIMARY, SMALL_RIGHT], 0, SIZE);
-        assert.deepEqual(house.crawlRoute({x: 1000, y: 900}, 400), [{x: 400, y: 900}]);
+        assert.deepEqual(house.crawlRoute({x: 1000, y: 900}, {x: 400, y: 700}), [{x: 400, y: 700}]);
+    });
+
+    it('keeps a target height her room lacks inside it', () => {
+        const house = new House([PRIMARY], 0, SIZE);
+        assert.deepEqual(house.crawlRoute({x: 1000, y: 900}, {x: 400, y: 5000}), [{x: 400, y: 1080 - SIZE}]);
     });
 });
 
@@ -157,22 +171,53 @@ describe('House.travelRoute', () => {
 });
 
 describe('House.pickDestination', () => {
+    /** Where her top-left corner may go up and down the primary, and a third of that. */
+    const PRIMARY_MIN_Y = 32;
+    const PRIMARY_MAX_Y = 1080 - SIZE;
+    const PRIMARY_DRIFT = (PRIMARY_MAX_Y - PRIMARY_MIN_Y) / 3;
+
     it('stays in her room when the draw falls in the first two thirds', () => {
         const house = new House([PRIMARY, SMALL_RIGHT], 0, SIZE);
-        assert.equal(house.pickDestination({x: 1700, y: 300}, sequence(0.5, 0.1)), Math.round(EDGE_MARGIN + 0.1 * (1920 - SIZE - 2 * EDGE_MARGIN)));
+        const destination = house.pickDestination({x: 1700, y: 300}, sequence(0.5, 0.1));
+        assert.equal(destination?.x, Math.round(EDGE_MARGIN + 0.1 * (1920 - SIZE - 2 * EDGE_MARGIN)));
     });
 
     it('goes to the room next door when the draw falls in the last third', () => {
         const house = new House([PRIMARY, SMALL_RIGHT], 0, SIZE);
         const minX = 1920 + EDGE_MARGIN;
         const maxX = 1920 + 1280 - SIZE - EDGE_MARGIN;
-        assert.equal(house.pickDestination({x: 1700, y: 300}, sequence(0.9, 0, 0.5)), Math.round(minX + 0.5 * (maxX - minX)));
+        const destination = house.pickDestination({x: 1700, y: 300}, sequence(0.9, 0, 0.5));
+        assert.equal(destination?.x, Math.round(minX + 0.5 * (maxX - minX)));
     });
 
     it('never picks a room above by herself', () => {
         const house = new House([PRIMARY, ABOVE], 0, SIZE);
         const destination = house.pickDestination({x: 1700, y: 900}, sequence(0.9, 0, 0.1));
-        assert.ok(destination !== null && destination <= 1920 - SIZE - EDGE_MARGIN);
+        assert.ok(destination !== null && destination.x <= 1920 - SIZE - EDGE_MARGIN);
+    });
+
+    it('goes no higher than a third of her room above her', () => {
+        const house = new House([PRIMARY], 0, SIZE);
+        const destination = house.pickDestination({x: 1700, y: 600}, sequence(0.5, 0.1, 0));
+        assert.equal(destination?.y, Math.round(600 - PRIMARY_DRIFT));
+    });
+
+    it('goes no lower than a third of her room below her', () => {
+        const house = new House([PRIMARY], 0, SIZE);
+        const destination = house.pickDestination({x: 1700, y: 300}, sequence(0.5, 0.1, 0.999999));
+        assert.equal(destination?.y, Math.round(300 + PRIMARY_DRIFT));
+    });
+
+    it('never drifts above the top of her room', () => {
+        const house = new House([PRIMARY], 0, SIZE);
+        const destination = house.pickDestination({x: 1700, y: 100}, sequence(0.5, 0.1, 0));
+        assert.equal(destination?.y, PRIMARY_MIN_Y);
+    });
+
+    it('counts her drift from the bottom of a smaller room next door when she is lower than it goes', () => {
+        const house = new House([PRIMARY, SMALL_RIGHT], 0, SIZE);
+        const destination = house.pickDestination({x: 1700, y: 650}, sequence(0.9, 0, 0.5, 0));
+        assert.equal(destination?.y, Math.round((720 - SIZE) * (1 - 1 / 3)));
     });
 });
 

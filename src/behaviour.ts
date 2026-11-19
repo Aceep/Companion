@@ -1166,7 +1166,7 @@ export class IdleBehaviour implements GazeHolder {
         this.cancelFidget?.();
         this.cancelFidget = null;
 
-        const goingRight = destination > this.spriteCenterX();
+        const goingRight = destination.x > this.spriteCenterX();
         this.player.play(goingRight ? 'marche_droite' : 'marche_gauche');
         this.positioner.moveTo(destination, CRAWL_SPEED * this.spriteScale(), () => {
             this.crawling = false;

@@ -6,6 +6,12 @@ export const EDGE_MARGIN = 24;
 const STAY_CHANCE = 2 / 3;
 /** Tries at a spot far enough from her before she gives the stroll up. */
 const DESTINATION_TRIES = 10;
+/**
+ * Share of a room's height a stroll may take her up or down: she drifts
+ * about the desktop little by little instead of shooting from the top
+ * bar to the dock in one go.
+ */
+const VERTICAL_DRIFT = 1 / 3;
 
 export type Side = 'left' | 'right';
 
@@ -219,22 +225,22 @@ export class House {
     }
 
     /**
-     * The stops of a sideways crawl from `from` to `toX`: the edge of
-     * each room she leaves and where she comes into the next, at her
-     * height or clamped into a smaller room's, then `toX` itself. A wall
-     * on the way stops her against it. Never empty.
+     * The stops of a crawl from `from` to `to`: the edge of each room she
+     * leaves and where she comes into the next, at her height or clamped
+     * into a smaller room's, then `to` itself, clamped into the room she
+     * ends in. A wall on the way stops her against it. Never empty.
      */
-    crawlRoute(from: Point, toX: number): Point[] {
+    crawlRoute(from: Point, to: Point): Point[] {
         let room = this.roomOf(from);
         if (!room)
-            return [{x: toX, y: from.y}];
-        const side: Side = toX > from.x ? 'right' : 'left';
+            return [to];
+        const side: Side = to.x > from.x ? 'right' : 'left';
         const stops: Point[] = [];
         let here = from;
         for (let crossed = 0; crossed < this.rooms.length; crossed++) {
             const bounds = this.bounds(room);
             const edge = side === 'right' ? bounds.maxX : bounds.minX;
-            if (side === 'right' ? toX <= edge : toX >= edge)
+            if (side === 'right' ? to.x <= edge : to.x >= edge)
                 break;
             const crossing = this.cross(room, here, side);
             if (!crossing)
@@ -243,7 +249,7 @@ export class House {
             here = crossing.entry;
             room = crossing.next;
         }
-        stops.push(this.clampInto({x: toX, y: here.y}, room));
+        stops.push(this.clampInto(to, room));
         return withoutRepeats(from, stops);
     }
 
@@ -275,12 +281,13 @@ export class House {
     }
 
     /**
-     * Where a stroll of hers from `from` ends, as an x: in her room two
-     * times out of three, at least a quarter of it away; otherwise in
-     * one of the rooms she can crawl to at her height. Null when there
-     * is no room for a stroll. `random` is in [0, 1).
+     * Where a stroll of hers from `from` ends: in her room two times out
+     * of three, at least a quarter of its width away; otherwise in one of
+     * the rooms she can crawl to at her height. Up or down a little too,
+     * never more than `VERTICAL_DRIFT` of the room's height. Null when
+     * there is no room for a stroll. `random` is in [0, 1).
      */
-    pickDestination(from: Point, random: () => number): number | null {
+    pickDestination(from: Point, random: () => number): Point | null {
         const room = this.roomOf(from);
         if (!room)
             return null;
@@ -289,7 +296,8 @@ export class House {
             const other = others[Math.floor(random() * others.length)];
             if (other) {
                 const bounds = this.bounds(other);
-                return Math.round(bounds.minX + random() * Math.max(0, bounds.maxX - bounds.minX));
+                const x = Math.round(bounds.minX + random() * Math.max(0, bounds.maxX - bounds.minX));
+                return {x, y: this.driftedY(from, other, random)};
             }
         }
         const bounds = this.bounds(room);
@@ -299,9 +307,19 @@ export class House {
         for (let attempt = 0; attempt < DESTINATION_TRIES; attempt++) {
             const candidate = bounds.minX + random() * width;
             if (Math.abs(candidate - from.x) >= width / 4)
-                return Math.round(candidate);
+                return {x: Math.round(candidate), y: this.driftedY(from, room, random)};
         }
         return null;
+    }
+
+    /** A height in `room` not far from hers, counted from where she would land if she came in at her own. */
+    private driftedY(from: Point, room: Room, random: () => number): number {
+        const bounds = this.bounds(room);
+        const start = clamp(from.y, bounds.minY, bounds.maxY);
+        const drift = (bounds.maxY - bounds.minY) * VERTICAL_DRIFT;
+        const lowest = Math.max(bounds.minY, start - drift);
+        const highest = Math.min(bounds.maxY, start + drift);
+        return Math.round(lowest + random() * Math.max(0, highest - lowest));
     }
 
     /** The other rooms she can crawl into sideways from `from`, room after room. */

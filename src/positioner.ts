@@ -5,6 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {FRAME_SIZE} from './animations.js';
 import type {Point} from './geometry.js';
 import {House, type Bounds, type Room, type Side} from './monitors.js';
+import {curvedLeg} from './paths.js';
 import type {CrepeSettings} from './settings.js';
 import {SIDE_PADDING, type CrepeSprite} from './sprite.js';
 
@@ -20,9 +21,9 @@ interface EaseableActor extends Clutter.Actor {
  * Keeps Crêpe inside the work area of one of the monitors, the rooms of
  * her home, at a position stored as the room and fractions of its work
  * area so it survives rescales, monitor changes and logouts. Moves her
- * sideways at her current height for her own crawls, from one room to
- * the next where their monitors touch, and anywhere, off-screen
- * included, for trips she is sent on.
+ * about for her own crawls, from one room to the next where their
+ * monitors touch, and anywhere, off-screen included, for trips she is
+ * sent on, along gentle curves wherever a room is there to hold them.
  */
 export class Positioner {
     private readonly sprite: CrepeSprite;
@@ -150,17 +151,18 @@ export class Positioner {
     }
 
     /** A destination for a stroll, in her room or one she can crawl to, or null if there is no room. */
-    pickDestination(): number | null {
+    pickDestination(): Point | null {
         return this.house()?.pickDestination(this.position, Math.random) ?? null;
     }
 
     /**
-     * Crawls her to `x` at a constant speed, keeping her height, from room
-     * to room where the monitors touch. `onArrived` only fires when the
-     * trip completes, not when it is cancelled.
+     * Crawls her to `point` at a constant speed, from room to room where
+     * the monitors touch, crossing each edge at her height. `onArrived`
+     * only fires when the trip completes, not when it is cancelled.
      */
-    moveTo(x: number, pixelsPerSecond: number, onArrived: () => void): void {
-        const route = this.house()?.crawlRoute(this.position, x) ?? [{x, y: this.sprite.actor.y}];
+    moveTo(point: Point, pixelsPerSecond: number, onArrived: () => void): void {
+        const house = this.house();
+        const route = house ? this.withCurves(house, house.crawlRoute(this.position, point)) : [point];
         this.slideThrough(route, pixelsPerSecond, () => {
             this.rememberSpot(false);
             onArrived();
@@ -173,7 +175,8 @@ export class Positioner {
      * rule as `moveTo()`.
      */
     travelTo(point: Point, pixelsPerSecond: number, onArrived: () => void): void {
-        const route = this.house()?.travelRoute(this.position, point) ?? [point];
+        const house = this.house();
+        const route = house ? this.withCurves(house, house.travelRoute(this.position, point)) : [point];
         this.slideThrough(route, pixelsPerSecond, onArrived);
     }
 
@@ -275,6 +278,29 @@ export class Positioner {
             this.settings.fractionX = toFraction(this.sprite.actor.x, bounds.minX, bounds.maxX);
         if (bounds.maxY > bounds.minY)
             this.settings.fractionY = toFraction(this.sprite.actor.y, bounds.minY, bounds.maxY);
+    }
+
+    /** `route` from where she is, each leg bent unless it is a crossing between rooms. */
+    private withCurves(house: House, route: readonly Point[]): Point[] {
+        const points: Point[] = [];
+        let previous = this.position;
+        for (const stop of route) {
+            points.push(...this.leg(house, previous, stop));
+            previous = stop;
+        }
+        return points;
+    }
+
+    /**
+     * A leg bends only with both ends in the same room's work area: the
+     * room keeps the bow on screen, and the step over an edge or past a
+     * wall stays the straight line it has to be.
+     */
+    private leg(house: House, from: Point, to: Point): Point[] {
+        const room = house.roomOf(from);
+        if (!room || house.roomOf(to) !== room || !house.isInside(from) || !house.isInside(to))
+            return [to];
+        return curvedLeg(from, to, Math.random, house.bounds(room));
     }
 
     /** One slide per stop, so crossing into a smaller room she drops to its height at the edge, not on the way. */
