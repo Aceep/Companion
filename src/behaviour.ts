@@ -20,7 +20,7 @@ const MINUTE = 60 * SECOND;
 const BLINK_EVERY: [number, number] = [3 * SECOND, 8 * SECOND];
 /** At the middle notch of the liveliness setting, which scales it. */
 const FIDGET_EVERY: [number, number] = [60 * SECOND, 180 * SECOND];
-/** Crawls and remarks come every so often around the set average, scaled by the liveliness, never like clockwork. */
+/** Crawls and remarks come every so often around the set average (crawls scaled by the liveliness), never like clockwork. */
 const INTERVAL_SPREAD: [number, number] = [2 / 3, 4 / 3];
 /** A remark only comes from the resting pose; if she is mid-gesture, try again shortly. */
 const COMMENT_RETRY = 5 * SECOND;
@@ -1112,7 +1112,8 @@ export class IdleBehaviour implements GazeHolder {
     private scheduleComment(): void {
         this.cancelComment?.();
         this.cancelComment = null;
-        const every = this.settings.commentIntervalMs * livelinessFactor(this.settings.liveliness);
+        // Remarks keep their own pace: how often she talks is not how lively she is.
+        const every = this.settings.commentIntervalMs;
         if (every <= 0 || this.mood.isSulking || this.away || this.focusing)
             return;
         this.cancelComment = this.scheduleAround(every, () => this.comment());

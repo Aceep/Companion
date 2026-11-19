@@ -9,8 +9,7 @@ export const LIVELIEST = 4;
 /** Average wait between two outings of her own at each notch of the liveliness setting; 0 is never. */
 const OUTING_EVERY: readonly number[] = [0, 20 * MINUTE, 10 * MINUTE, 5 * MINUTE, 2 * MINUTE];
 /**
- * What the liveliness setting does to her other rhythms, crawls, idle remarks and
- * fidgets: their own settings are the middle notch, and the calmest notch slows them
+ * What the liveliness setting does to her other rhythms, crawls and fidgets: their own settings are the middle notch, and the calmest notch slows them
  * down without stopping them. A factor rather than minutes added, so a short
  * interval and a long one change alike.
  */
@@ -35,7 +34,7 @@ export function outingIntervalMs(liveliness: number): number {
     return OUTING_EVERY[notch] ?? 0;
 }
 
-/** What to multiply her crawl, remark and fidget waits by at that notch. */
+/** What to multiply her crawl and fidget waits by at that notch. */
 export function livelinessFactor(liveliness: number): number {
     const notch = Math.min(LIVELIEST, Math.max(0, Math.round(liveliness)));
     return LIVELINESS_FACTOR[notch] ?? 1;

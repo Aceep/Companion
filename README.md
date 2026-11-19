@@ -71,10 +71,11 @@ disabling the extension. Settings live in the extension's preferences:
   25, 12, 6 and 3 minutes), and the shortcut that asks her to do something
   right now (`Super+J` by default); the average minutes between two idle
   remarks (default 30) and two crawls of her own (default 5), each wait
-  picked between two thirds and four thirds of it, 0 meaning never. Those
-  two, and her fidgets (every one to three minutes), are the middle notch
+  picked between two thirds and four thirds of it, 0 meaning never. The
+  crawls and her fidgets (every one to three minutes) are the middle notch
   of "Vivacité": the slider multiplies them by 2, 1.5, 1, 0.6 and 0.35
-  from "Calme" to "Agitée"; the chance she crawls
+  from "Calme" to "Agitée"; the remarks keep their own pace whatever the
+  slider; the chance she crawls
   back after being dropped (default 25 %); the length of a focus session
   (default 45 minutes) and whether it turns notification banners off
   (on by default); the evening recap and its hour (on, 18 by default);
