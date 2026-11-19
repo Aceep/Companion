@@ -578,7 +578,7 @@
       160
     ],
     "boucle": true,
-    "usage": "Tricote, en boucle, quand elle est tranquille depuis un moment : les aiguilles qui vont et viennent",
+    "usage": "Tricote, en boucle, quand elle est tranquille depuis un moment : une aiguille puis l'autre",
     "planche": "tricot/tricot_planche.png"
   },
   "jonglage": {
