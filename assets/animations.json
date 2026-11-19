@@ -616,5 +616,27 @@
     "boucle": true,
     "usage": "Grignote un cookie, en boucle, quand elle est tranquille depuis un moment : elle mâche, une miette tombe",
     "planche": "grignotage/grignotage_planche.png"
+  },
+  "danse": {
+    "images": 14,
+    "taille": "80x80",
+    "durees_ms": [
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120
+    ],
+    "boucle": true,
+    "usage": "Danse, en boucle, à la place d'une occupation quand un lecteur joue de la musique : un tentacule levé en l'air façon disco, à droite puis à gauche"
   }
 }
