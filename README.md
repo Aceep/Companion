@@ -352,7 +352,9 @@ gnome-extensions prefs crepe@aceep.github.io
   or is away; a reaction, a click, an outing, being picked up or a focus
   session puts it down at once. A pack draws any of them (`lecture`,
   `tricot`, `jonglage`,
-  `grignotage`); without any, she has no pastime.
+  `grignotage`); without any, she has no pastime. While a player on
+  this desktop plays music and "Commente la musique" is on, her pastime
+  is a dance (`danse`) instead, which stops with the music.
 
 ## Tenues
 

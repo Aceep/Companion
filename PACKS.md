@@ -128,6 +128,7 @@ Optionnelles, avec ce qu'elle fait quand elles manquent :
 | `tricot` | 9 | oui | Il tricote, en boucle, quand il est tranquille depuis un moment | Une occupation de moins |
 | `jonglage` | 9 | oui | Il jongle, en boucle, quand il est tranquille depuis un moment | Une occupation de moins |
 | `grignotage` | 9 | oui | Il grignote, en boucle, quand il est tranquille depuis un moment | Une occupation de moins |
+| `danse` | 14 | oui | Il danse, en boucle, à la place d'une occupation quand la musique joue | Il ne danse pas, il s'occupe comme d'habitude |
 
 La bouderie avec quelque chose en main, tout ou rien (les quatre, ou
 aucune) :

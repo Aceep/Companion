@@ -4,7 +4,7 @@ import {Recollection} from './context.js';
 import type {Point} from './geometry.js';
 import {gazePose, restPoseOf, type GazeDirection, type GazeHolder} from './gaze.js';
 import {Annoyance, type MoodLevel, type PokeKind} from './mood.js';
-import {nextPastimeDelay, pastimeDurationMs, pickPastime} from './pastimes.js';
+import {DANCE, DANCE_CHECK_MS, choosePastime, nextPastimeDelay, pastimeDurationMs} from './pastimes.js';
 import {IDLE_ANIMATION, type AnimationPlayer} from './player.js';
 import type {Positioner} from './positioner.js';
 import type {CrepeSettings} from './settings.js';
@@ -172,6 +172,9 @@ export class IdleBehaviour implements GazeHolder {
     private cancelPastimeEnd: (() => void) | null = null;
     /** The pastime last taken up, until it is put down or something else replaced it. */
     private pastime: string | null = null;
+    private cancelDanceCheck: (() => void) | null = null;
+    /** Whether a player on this desktop plays music; never while she is not allowed to listen. */
+    private musicPlaying: () => boolean = () => false;
     /** In a focus session, until its timer or `setFocus(0)` ends it. */
     private focusing = false;
     /** Stormed off the screen, until the fury timer brings her back. */
@@ -264,6 +267,8 @@ export class IdleBehaviour implements GazeHolder {
         this.cancelPastime = null;
         this.cancelPastimeEnd?.();
         this.cancelPastimeEnd = null;
+        this.cancelDanceCheck?.();
+        this.cancelDanceCheck = null;
         this.pastime = null;
         // Hidden or disabled, the session ends without a word; whoever turned the banners off gets to restore them.
         this.endFocus(false);
@@ -435,6 +440,10 @@ export class IdleBehaviour implements GazeHolder {
 
     setRemarkSource(source: RemarkSource | null): void {
         this.remarkSource = source;
+    }
+
+    setMusicSource(isPlaying: (() => boolean) | null): void {
+        this.musicPlaying = isPlaying ?? (() => false);
     }
 
     setStormHandler(handler: StormHandler | null): void {
@@ -1191,7 +1200,7 @@ export class IdleBehaviour implements GazeHolder {
         if (!this.running || this.asleep || this.away || this.crawling || this.dragging || this.tapping ||
             this.focusing || this.mood.isSulking || !this.isResting(this.player.currentName))
             return;
-        const pastime = pickPastime(name => this.player.has(name), Math.random);
+        const pastime = choosePastime(name => this.player.has(name), this.musicPlaying(), Math.random);
         if (pastime === null)
             return;
         this.cancelBlink?.();
@@ -1202,12 +1211,29 @@ export class IdleBehaviour implements GazeHolder {
         this.pastime = pastime;
         this.cancelPastimeEnd?.();
         this.cancelPastimeEnd = this.timers.schedule(pastimeDurationMs(Math.random), () => this.putPastimeDown());
+        if (pastime === DANCE)
+            this.checkDanceMusic();
+    }
+
+    /** A dance stops with the music, not only when its time is up. */
+    private checkDanceMusic(): void {
+        this.cancelDanceCheck = this.timers.schedule(DANCE_CHECK_MS, () => {
+            this.cancelDanceCheck = null;
+            if (this.pastime !== DANCE)
+                return;
+            if (this.musicPlaying())
+                this.checkDanceMusic();
+            else
+                this.putPastimeDown();
+        });
     }
 
     /** Back to resting if the pastime is still what she shows; whatever replaced it has its own plans. */
     private putPastimeDown(): void {
         this.cancelPastimeEnd?.();
         this.cancelPastimeEnd = null;
+        this.cancelDanceCheck?.();
+        this.cancelDanceCheck = null;
         const pastime = this.pastime;
         this.pastime = null;
         if (pastime === null || this.player.currentName !== pastime)

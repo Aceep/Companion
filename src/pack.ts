@@ -6,7 +6,7 @@
  * lacks; it reads no file, so it runs under node and in the preferences.
  */
 
-import {PASTIMES} from './pastimes.js';
+import {DANCE, PASTIMES} from './pastimes.js';
 
 export const PACK_FRAME_SIZE = 80;
 
@@ -136,6 +136,7 @@ export const KNOWN_ANIMATIONS: readonly string[] = [
     ...MIRRORED_WHEN_MISSING.map(([animation]) => animation),
     ...OPTIONAL_GESTURES,
     ...PASTIMES,
+    DANCE,
     ...MENACE_GROUP,
     ...EYE_POSE_GROUPS.flatMap(([, prefix]) => eyePoses(prefix)),
 ];
@@ -227,6 +228,8 @@ export function reviewAnimations(names: Iterable<string>): AnimationReview {
         notes.push(`Sans ${quoted(pastimesMissing)} : pas d'occupation quand elle est tranquille.`);
     else if (pastimesMissing.length > 0)
         notes.push(`Sans ${quoted(pastimesMissing)} : elle s'occupe avec le reste.`);
+    if (missing.includes(DANCE))
+        notes.push(`Sans « ${DANCE} » : elle ne danse pas sur la musique.`);
     if (MENACE_GROUP.every(name => missing.includes(name)))
         notes.push('Sans « menace » : elle boude en pose d\'attente.');
     for (const [restPose, prefix] of EYE_POSE_GROUPS) {

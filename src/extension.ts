@@ -436,6 +436,7 @@ export default class CrepeExtension extends Extension {
             this.errors = new ErrorHistory();
             this.ink = new InkSplatter(assetsDir, timers, () => this.themeScale());
             this.trackGate = new TrackGate(() => this.music?.isPlaying === true);
+            behaviour.setMusicSource(() => this.music?.isPlaying === true);
             this.reminders = new ReminderCenter({
                 read: () => settings.reminders,
                 write: json => {
