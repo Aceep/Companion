@@ -5,14 +5,16 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {LIVELIEST} from './antics.js';
+import {LIVELIEST, livelinessFactor, outingIntervalMs} from './antics.js';
 import {fetchStatus, type BrainStatus} from './brain.js';
 import {BUILTIN_PACK_ID, listPacks, loadPack, packsDirectory, type LoadedPack} from './packs.js';
+import {pastimeIntervalMs} from './pastimes.js';
 import {ANTICS_SHORTCUT_KEY, TALK_SHORTCUT_KEY} from './settings.js';
 import {STAT_COUNTERS, parseStats, sumDays, type StatCounter} from './stats.js';
 import {OUTFIT_IDS, parseBirthday, type OutfitId} from './wardrobe.js';
 
 const DAEMON_README_PATH = 'blob/main/daemon/README.md';
+const MINUTE = 60 * 1000;
 
 const STAT_LABELS: Record<StatCounter, string> = {
     notifications: 'Notifications',
@@ -45,12 +47,9 @@ export default class CrepePreferences extends ExtensionPreferences {
         const builtinAssets = this.dir.get_child('assets');
         // The pack she is drawn from right now: its name and word label the rows, its gaps grey some of them out.
         const pack = loadPack(settings.get_string('sprite-pack'), builtinAssets);
-        const page = new Adw.PreferencesPage({title: pack.manifest.name, iconName: 'face-plain-symbolic'});
-        page.add(this.behaviourGroup(settings, pack));
-        page.add(this.rhythmGroup(window, settings));
-        page.add(outfitsGroup(settings, pack));
-        page.add(this.keywordsGroup(settings));
-        window.add(page);
+        window.add(characterPage(window, settings, pack));
+        window.add(reactionsPage(settings, pack));
+        window.add(workPage(settings));
         window.add(appearancePage(window, settings, builtinAssets, pack));
         window.add(this.brainPage(window, settings));
         window.add(statsPage(window, settings));
@@ -87,57 +86,93 @@ export default class CrepePreferences extends ExtensionPreferences {
         return page;
     }
 
-    private behaviourGroup(settings: Gio.Settings, pack: LoadedPack): Adw.PreferencesGroup {
-        const word = pack.manifest.word;
-        const group = new Adw.PreferencesGroup({title: 'Comportement'});
-        group.add(spinRow(settings, 'sleep-after-minutes', "S'endort après (minutes)", 'Sans activité clavier ni souris.', 1, 120));
-        group.add(switchRow(settings, 'crawl', 'Se promène', 'De temps en temps, elle change de place à la même hauteur.'));
-        group.add(switchRow(settings, 'entertain-when-bored', "Me distrait quand je m'ennuie", "Elle vient te voir après une minute et demie sans clavier ni souris, et s'occupe quand un chargement traîne. Une fois toutes les dix minutes au plus."));
-        group.add(switchRow(settings, 'talk', 'Parle', 'Lâche une courte remarque de temps en temps.'));
-        group.add(spinRow(settings, 'crepe-speech', `Parle ${word} (%)`, `0 : toujours en clair, 100 : toujours en ${word}, la phrase lisible en petit dessous`, 0, 100));
-        group.add(switchRow(settings, 'react-to-notifications', 'Réagit aux notifications', "Sursaute à l'arrivée ; facepalm ou pouce levé selon les mots-clés."));
-        group.add(switchRow(settings, 'react-to-windows', 'Réagit aux titres de fenêtre', 'Surveille les mots-clés dans le titre de la fenêtre active.'));
-        group.add(packRow(
-            switchRow(settings, 'ink', "Crache de l'encre quand elle est furieuse", "Quelques taches sombres sur l'écran, qui s'effacent d'elles-mêmes. Aussi quand on la titille en pleine bouderie."),
-            pack.dir.get_child('encre').query_exists(null), "Ce pack n'a pas dessiné d'encre."));
-        group.add(switchRow(settings, 'perch', 'Se perche sur la fenêtre active', 'Sur sa barre de titre, au lieu de sa place à elle.'));
-        group.add(packRow(
-            switchRow(settings, 'eyes-follow', 'Suit la souris des yeux', "Au repos, elle regarde vers le pointeur ; tout près d'elle ou immobile, elle regarde droit devant."),
-            !pack.review.missing.includes('yeux_est'), "Ce pack n'a pas dessiné les yeux tournés (poses yeux_*)."));
-        group.add(switchRow(settings, 'dodge', "S'écarte de la fenêtre active", 'Elle se pousse sur sa ligne quand elle la cache, et revient ensuite. Seulement au-dessus des fenêtres.'));
-        group.add(layerRow(settings));
-        group.add(spinRow(settings, 'bedtime-hour', "Va se coucher toute seule à partir de (heure)", "Jusqu'à 6 h du matin. 0 = jamais.", 0, 23));
-        group.add(spinRow(settings, 'pause-reminder-minutes', 'Rappelle de faire une pause après (minutes)', "D'activité sans trois minutes de calme. 0 = jamais.", 0, 180));
-        group.add(switchRow(settings, 'react-to-music', 'Commente la musique', 'Une remarque de temps en temps sur les nouveaux morceaux du lecteur.'));
-        return group;
-    }
+}
 
-    private rhythmGroup(window: Adw.PreferencesWindow, settings: Gio.Settings): Adw.PreferencesGroup {
-        const group = new Adw.PreferencesGroup({title: 'Rythme'});
-        group.add(livelinessRow(settings));
-        group.add(shortcutRow(window, settings, ANTICS_SHORTCUT_KEY, 'Raccourci « Fais quelque chose »'));
-        group.add(spinRow(settings, 'comment-interval-minutes', 'Remarques spontanées toutes les (minutes)', 'En moyenne, à un tiers près, quelle que soit la vivacité. 0 = jamais.', 0, 180));
-        group.add(spinRow(settings, 'crawl-interval-minutes', 'Promenades toutes les (minutes)', 'En moyenne au milieu de « Vivacité », à un tiers près, si elle a le droit de ramper. 0 = jamais.', 0, 60));
-        group.add(spinRow(settings, 'homesick-percent', 'Retour à sa place après un déplacement (%)', 'Quand elle est calme ; le double si elle est agacée, toujours si elle boude. 0 = jamais.', 0, 100));
-        group.add(spinRow(settings, 'focus-minutes', 'Durée du mode concentration (minutes)', 'Lancé depuis son menu. Ni remarques, ni promenades, ni réactions.', 5, 180));
-        group.add(switchRow(settings, 'focus-dnd', 'Ne pas déranger pendant la concentration', 'Coupe les bannières de notification, puis les remet comme avant.'));
-        group.add(switchRow(settings, 'hide-during-screencast', "Se cache pendant le partage d'écran", "Aussi pendant un enregistrement d'écran. Elle revient quand il se termine."));
-        group.add(switchRow(settings, 'quiet-during-calls', 'Se tait pendant les appels', "Tant qu'une application utilise le micro ou la caméra. Elle résume en une phrase ce que les scripts ont dit pendant ce temps."));
-        group.add(switchRow(settings, 'recap', 'Bilan du soir', 'Une fois par jour, elle résume la journée.'));
-        group.add(spinRow(settings, 'recap-hour', 'Heure du bilan', 'Pendant cette heure-là, si elle est réveillée et visible.', 0, 23));
-        return group;
-    }
+/** How lively she is, where she goes, what she says and when she sleeps. */
+function characterPage(window: Adw.PreferencesWindow, settings: Gio.Settings, pack: LoadedPack): Adw.PreferencesPage {
+    const page = new Adw.PreferencesPage({title: 'Caractère', iconName: 'face-plain-symbolic'});
 
-    private keywordsGroup(settings: Gio.Settings): Adw.PreferencesGroup {
-        const group = new Adw.PreferencesGroup({
-            title: 'Mots-clés',
-            description: "Séparés par des virgules, sans tenir compte de la casse. Les mots d'erreur l'emportent sur ceux de succès.",
-        });
-        group.add(keywordsRow(settings, 'error-keywords', 'Facepalm sur'));
-        group.add(keywordsRow(settings, 'success-keywords', 'Pouce levé sur'));
-        group.add(keywordsRow(settings, 'busy-keywords', 'Tâche longue tant que le titre contient'));
-        return group;
-    }
+    const liveliness = new Adw.PreferencesGroup({title: 'Vivacité'});
+    liveliness.add(livelinessRow(settings));
+    liveliness.add(shortcutRow(window, settings, ANTICS_SHORTCUT_KEY, 'Raccourci « Fais quelque chose »'));
+    liveliness.add(switchRow(settings, 'entertain-when-bored', "Me distrait quand je m'ennuie", 'Sans clavier ni souris une minute et demie, ou quand un chargement traîne.'));
+    page.add(liveliness);
+
+    const moves = new Adw.PreferencesGroup({title: 'Déplacements'});
+    const crawl = expanderRow(settings, 'crawl', 'Se promène', 'Change de place et sort voir tes fenêtres.');
+    crawl.add_row(crawlIntervalRow(settings));
+    crawl.add_row(spinRow(settings, 'homesick-percent', 'Retour à sa place après un déplacement', 'Doublé si elle est agacée, toujours si elle boude.', 0, 100, '%'));
+    moves.add(crawl);
+    moves.add(switchRow(settings, 'perch', 'Se perche sur la fenêtre active', 'Sur sa barre de titre, au lieu de sa place.'));
+    moves.add(switchRow(settings, 'dodge', "S'écarte de la fenêtre active", 'Quand elle la cache, puis revient.'));
+    page.add(moves);
+
+    const word = pack.manifest.word;
+    const speech = new Adw.PreferencesGroup({title: 'Parole'});
+    const talk = expanderRow(settings, 'talk', 'Parle', 'Remarques et réactions dans une bulle.');
+    talk.add_row(spinRow(settings, 'comment-interval-minutes', 'Remarques spontanées toutes les', 'En moyenne. 0 = jamais.', 0, 180, 'min'));
+    talk.add_row(spinRow(settings, 'crepe-speech', `Parle ${word}`, 'Avec la phrase lisible en petit dessous.', 0, 100, '%'));
+    talk.add_row(switchRow(settings, 'react-to-music', 'Commente la musique', 'Les nouveaux morceaux, de temps en temps.'));
+    speech.add(talk);
+    page.add(speech);
+
+    const sleep = new Adw.PreferencesGroup({title: 'Sommeil'});
+    sleep.add(spinRow(settings, 'sleep-after-minutes', "S'endort après", 'Sans clavier ni souris.', 1, 120, 'min'));
+    sleep.add(spinRow(settings, 'bedtime-hour', 'Va se coucher à partir de', "Jusqu'à 6 h du matin. 0 = jamais.", 0, 23, 'h'));
+    page.add(sleep);
+    return page;
+}
+
+/** What she reacts to, and the words that decide how. */
+function reactionsPage(settings: Gio.Settings, pack: LoadedPack): Adw.PreferencesPage {
+    const page = new Adw.PreferencesPage({title: 'Réactions', iconName: 'preferences-system-notifications-symbolic'});
+
+    const reactions = new Adw.PreferencesGroup({title: 'Réactions'});
+    reactions.add(switchRow(settings, 'react-to-notifications', 'Réagit aux notifications', 'Sursaute, puis facepalm ou pouce levé selon les mots-clés.'));
+    reactions.add(switchRow(settings, 'react-to-windows', 'Réagit aux titres de fenêtre', 'Guette les mots-clés dans le titre de la fenêtre active.'));
+    reactions.add(packRow(
+        switchRow(settings, 'ink', "Crache de l'encre quand elle est furieuse", "Quelques taches qui s'effacent seules."),
+        pack.dir.get_child('encre').query_exists(null), "Ce pack n'a pas dessiné d'encre."));
+    reactions.add(packRow(
+        switchRow(settings, 'eyes-follow', 'Suit la souris des yeux', 'Au repos, elle regarde vers le pointeur.'),
+        !pack.review.missing.includes('yeux_est'), "Ce pack n'a pas dessiné les yeux tournés (poses yeux_*)."));
+    page.add(reactions);
+
+    const keywords = new Adw.PreferencesGroup({
+        title: 'Mots-clés',
+        description: "Séparés par des virgules, majuscules ou non. L'erreur l'emporte sur le succès.",
+    });
+    keywords.add(keywordsRow(settings, 'error-keywords', 'Facepalm sur'));
+    keywords.add(keywordsRow(settings, 'success-keywords', 'Pouce levé sur'));
+    keywords.add(keywordsRow(settings, 'busy-keywords', 'Tâche longue tant que le titre contient'));
+    page.add(keywords);
+    return page;
+}
+
+/** When she keeps quiet or out of sight, and how she follows the working day. */
+function workPage(settings: Gio.Settings): Adw.PreferencesPage {
+    const page = new Adw.PreferencesPage({title: 'Travail', iconName: 'alarm-symbolic'});
+
+    const focus = new Adw.PreferencesGroup({
+        title: 'Concentration',
+        description: 'Lancée depuis son menu : ni remarques, ni promenades, ni réactions.',
+    });
+    focus.add(spinRow(settings, 'focus-minutes', 'Durée', '', 5, 180, 'min'));
+    focus.add(switchRow(settings, 'focus-dnd', 'Ne pas déranger', 'Coupe les bannières de notification, puis les remet.'));
+    page.add(focus);
+
+    const discretion = new Adw.PreferencesGroup({title: 'Discrétion'});
+    discretion.add(switchRow(settings, 'hide-during-screencast', "Se cache pendant le partage d'écran", "Et pendant un enregistrement d'écran."));
+    discretion.add(switchRow(settings, 'quiet-during-calls', 'Se tait pendant les appels', 'Micro ou caméra utilisés ; elle résume ensuite ce que les scripts ont dit.'));
+    page.add(discretion);
+
+    const day = new Adw.PreferencesGroup({title: 'Journée'});
+    day.add(spinRow(settings, 'pause-reminder-minutes', 'Rappelle de faire une pause après', "D'activité sans trois minutes de calme. 0 = jamais.", 0, 180, 'min'));
+    const recap = expanderRow(settings, 'recap', 'Bilan du soir', 'Une fois par jour, elle résume la journée.');
+    recap.add_row(spinRow(settings, 'recap-hour', 'Heure', 'Si elle est réveillée et visible.', 0, 23, 'h'));
+    day.add(recap);
+    page.add(day);
+    return page;
 }
 
 /** How each outfit is named in the « Tenue forcée » list. */
@@ -152,16 +187,13 @@ const OUTFIT_LABELS: Record<OutfitId, string> = {
 
 function outfitsGroup(settings: Gio.Settings, pack: LoadedPack): Adw.PreferencesGroup {
     const hasOutfits = pack.dir.get_child('tenues.json').query_exists(null);
-    const group = new Adw.PreferencesGroup({
-        title: 'Tenues',
-        description: hasOutfits
-            ? "Masque pour dormir, bonnet l'hiver, lunettes l'été, chapeau pour son anniversaire, verre et transat le vendredi soir."
-            : "Ce pack n'a pas de tenues (pas de tenues.json) : rien à porter.",
-        sensitive: hasOutfits,
-    });
-    group.add(switchRow(settings, 'outfits', "S'habille selon le jour", 'Désactivé, elle ne porte rien, tenue forcée comprise.'));
-    group.add(birthdayRow(settings));
-    group.add(overrideRow(settings));
+    const group = new Adw.PreferencesGroup({title: 'Tenues', sensitive: hasOutfits});
+    if (!hasOutfits)
+        group.description = "Ce pack n'a pas de tenues (pas de tenues.json) : rien à porter.";
+    const outfits = expanderRow(settings, 'outfits', "S'habille selon le jour", "Bonnet l'hiver, lunettes l'été, chapeau à son anniversaire…");
+    outfits.add_row(birthdayRow(settings));
+    outfits.add_row(overrideRow(settings));
+    group.add(outfits);
     return group;
 }
 
@@ -188,7 +220,7 @@ function overrideRow(settings: Gio.Settings): Adw.ComboRow {
     const values: readonly string[] = ['', ...OUTFIT_IDS];
     const row = new Adw.ComboRow({
         title: 'Tenue forcée',
-        subtitle: 'Pour la montrer : elle la porte seule, quel que soit le jour.',
+        subtitle: 'Portée quel que soit le jour, pour la montrer.',
         model: Gtk.StringList.new(['Aucune', ...OUTFIT_IDS.map(id => OUTFIT_LABELS[id])]),
     });
     const sync = () => {
@@ -220,7 +252,7 @@ function appearancePage(window: Adw.PreferencesWindow, settings: Gio.Settings, b
 
     const character = new Adw.PreferencesGroup({
         title: 'Personnage',
-        description: 'Un pack est un dossier avec un pack.json et ses animations, à déposer dans le dossier des packs. PACKS.md dit comment en dessiner un.',
+        description: 'Un dossier avec un pack.json, dans le dossier des packs. PACKS.md explique comment en dessiner un.',
     });
     character.add(packChoiceRow(settings));
     character.add(packStateRow(settings, builtinAssets));
@@ -228,9 +260,11 @@ function appearancePage(window: Adw.PreferencesWindow, settings: Gio.Settings, b
     page.add(character);
 
     const display = new Adw.PreferencesGroup({title: 'Affichage'});
-    display.add(spinRow(settings, 'scale', 'Taille', "Pixels d'écran par pixel du sprite. À 3, le personnage mesure 240 px.", 1, 8));
+    display.add(spinRow(settings, 'scale', 'Taille', "Pixels d'écran par pixel du sprite : 240 px à 3.", 1, 8, '×'));
     display.add(switchRow(settings, 'visible', `Afficher ${pack.manifest.name}`, 'Comme le bouton des réglages rapides.'));
+    display.add(layerRow(settings));
     page.add(display);
+    page.add(outfitsGroup(settings, pack));
     return page;
 }
 
@@ -311,6 +345,30 @@ function switchRow(settings: Gio.Settings, key: string, title: string, subtitle:
     return row;
 }
 
+/**
+ * A setting that turns a whole behaviour on or off, with the rows that only
+ * matter when it is on folded under it: switched off, they fold away.
+ */
+function expanderRow(settings: Gio.Settings, key: string, title: string, subtitle: string): Adw.ExpanderRow {
+    const row = new Adw.ExpanderRow({title, subtitle, showEnableSwitch: true});
+    settings.bind(key, row, 'enable-expansion', Gio.SettingsBindFlags.DEFAULT);
+    return row;
+}
+
+/** Calls `sync` now and whenever one of `keys` changes, until the row goes away. */
+function followKeys(row: Gtk.Widget, settings: Gio.Settings, keys: readonly string[], sync: () => void): void {
+    sync();
+    const handlerIds = keys.map(key => settings.connect(`changed::${key}`, sync));
+    row.connect('destroy', () => handlerIds.forEach(handlerId => settings.disconnect(handlerId)));
+}
+
+/** An average wait as the panel words it. */
+function aboutEvery(milliseconds: number): string {
+    if (milliseconds < MINUTE)
+        return "moins d'une minute";
+    return `${Math.round(milliseconds / MINUTE)} min`;
+}
+
 /** The layer setting's values, in the order the combo row lists them. */
 const LAYERS: readonly {value: string; label: string}[] = [
     {value: 'top', label: 'Au-dessus des fenêtres'},
@@ -321,7 +379,7 @@ const LAYERS: readonly {value: string; label: string}[] = [
 function layerRow(settings: Gio.Settings): Adw.ComboRow {
     const row = new Adw.ComboRow({
         title: 'Couche',
-        subtitle: 'Derrière les fenêtres, elle vit sur le bureau ; sa bulle reste au-dessus.',
+        subtitle: 'Derrière, elle vit sur le bureau ; sa bulle reste devant.',
         model: Gtk.StringList.new(LAYERS.map(layer => layer.label)),
     });
     const sync = () => {
@@ -339,13 +397,32 @@ function layerRow(settings: Gio.Settings): Adw.ComboRow {
     return row;
 }
 
-function spinRow(settings: Gio.Settings, key: string, title: string, subtitle: string, lower: number, upper: number): Adw.SpinRow {
+/** A number with its unit beside it, so the title does not have to carry it. */
+function spinRow(settings: Gio.Settings, key: string, title: string, subtitle: string, lower: number, upper: number, unit: string): Adw.SpinRow {
     const row = new Adw.SpinRow({
         title,
         subtitle,
         adjustment: new Gtk.Adjustment({lower, upper, stepIncrement: 1, pageIncrement: 1}),
     });
     settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
+    const unitLabel = new Gtk.Label({label: unit, valign: Gtk.Align.CENTER});
+    unitLabel.add_css_class('dim-label');
+    row.add_suffix(unitLabel);
+    return row;
+}
+
+/**
+ * The crawl setting is the middle notch of the liveliness: the subtitle
+ * says what it comes to at the notch set right now.
+ */
+function crawlIntervalRow(settings: Gio.Settings): Adw.SpinRow {
+    const row = spinRow(settings, 'crawl-interval-minutes', 'Promenades toutes les', '', 0, 60, 'min');
+    followKeys(row, settings, ['crawl-interval-minutes', 'liveliness'], () => {
+        const minutes = settings.get_int('crawl-interval-minutes');
+        row.subtitle = minutes === 0
+            ? 'Jamais.'
+            : `Au milieu de la vivacité. En ce moment : environ ${aboutEvery(minutes * MINUTE * livelinessFactor(settings.get_int('liveliness')))}.`;
+    });
     return row;
 }
 
@@ -354,9 +431,18 @@ function spinRow(settings: Gio.Settings, key: string, title: string, subtitle: s
  * scale has no property of its own that a setting could follow.
  */
 function livelinessRow(settings: Gio.Settings): Adw.ActionRow {
-    const row = new Adw.ActionRow({
-        title: 'Vivacité',
-        subtitle: 'Ses sorties (de jamais à toutes les 2 minutes environ, si elle a le droit de ramper) et ses occupations. Accélère ou ralentit aussi ses promenades et ses gestes, pas ses remarques.',
+    const row = new Adw.ActionRow({title: 'Vivacité'});
+    // What the notch set right now comes to, so moving the slider shows something.
+    followKeys(row, settings, ['liveliness', 'crawl'], () => {
+        const liveliness = settings.get_int('liveliness');
+        const outing = outingIntervalMs(liveliness);
+        const pastime = pastimeIntervalMs(liveliness);
+        if (outing === 0 && pastime === 0) {
+            row.subtitle = 'Ni sorties ni occupations.';
+            return;
+        }
+        const outings = settings.get_boolean('crawl') ? `Sort environ toutes les ${aboutEvery(outing)}` : 'Ne sort pas (promenades coupées)';
+        row.subtitle = `${outings}, s'occupe toutes les ${aboutEvery(pastime)}.`;
     });
     const adjustment = new Gtk.Adjustment({lower: 0, upper: LIVELIEST, stepIncrement: 1, pageIncrement: 1});
     settings.bind('liveliness', adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);

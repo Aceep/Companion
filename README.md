@@ -52,38 +52,43 @@ gnome-extensions enable crepe@aceep.github.io
 A "Crêpe" toggle in the quick settings menu hides or shows her without
 disabling the extension. Settings live in the extension's preferences:
 
+- on the "Caractère" page: "Vivacité", a slider from "Calme" to "Agitée"
+  for how often she goes out by herself (0 never, then about every 20,
+  10, 5 and 2 minutes; default 2) and takes up a pastime (never, then
+  about every 25, 12, 6 and 3 minutes), its subtitle telling what the
+  notch set comes to; the shortcut that asks her to do something right
+  now (`Super+J` by default) and "Me distrait quand je m'ennuie" (on by
+  default). "Se promène" folds what depends on it: the average minutes
+  between two crawls of her own (default 5), and the chance she crawls
+  back after being dropped (default 25 %). Those crawls and her fidgets
+  (every one to three minutes) are the middle notch of "Vivacité": the
+  slider multiplies them by 2, 1.5, 1, 0.6 and 0.35 from "Calme" to
+  "Agitée", and the row says what it comes to right now. Then perching
+  on the focused window (off by default) and "S'écarte de la fenêtre
+  active" (on by default). "Parle" folds the average minutes between two
+  idle remarks (default 30, whatever the slider), how much she speaks
+  her own language and whether she remarks on music. Each wait is
+  picked between two thirds and four thirds of its average, 0 meaning
+  never. Last, the minutes of inactivity before she falls asleep and the
+  hour after which she goes to bed by herself (0 turns it off, default
+  20);
+- on the "Réactions" page, reacting to notifications and to window
+  titles, ink, "Suit la souris des yeux" (on by default), and the error,
+  success and busy keywords;
+- on the "Travail" page, the length of a focus session (default 45
+  minutes) and whether it turns notification banners off (on by
+  default), hiding during screencasts and keeping quiet during calls,
+  the minutes of continuous activity before she suggests a break (0
+  turns it off, default 50), and the evening recap with its hour (on,
+  18 by default);
 - on the "Apparence" page, the sprite pack she is drawn from (Crêpe, or
   a folder of `~/.local/share/crepe/packs`, see [PACKS.md](PACKS.md)),
-  what the extension makes of it, her size, and whether she is shown at
-  all;
-- minutes of inactivity before she falls asleep, and the hour after
-  which she goes to bed by herself (0 turns it off, default 20);
-- minutes of continuous activity before she suggests a break (0 turns
-  it off, default 50);
-- crawling, talking, perching on the focused window (off by default),
-  and "Me distrait quand je m'ennuie" (on by default);
-- "Suit la souris des yeux" (on by default), "S'écarte de la fenêtre
-  active" (on by default) and "Couche": above the windows (default) or
-  behind them;
-- under "Rythme": "Vivacité", a slider from "Calme" to "Agitée" for how
-  often she goes out by herself (0 never, then about every 20, 10, 5 and
-  2 minutes; default 2) and takes up a pastime (never, then about every
-  25, 12, 6 and 3 minutes), and the shortcut that asks her to do something
-  right now (`Super+J` by default); the average minutes between two idle
-  remarks (default 30) and two crawls of her own (default 5), each wait
-  picked between two thirds and four thirds of it, 0 meaning never. The
-  crawls and her fidgets (every one to three minutes) are the middle notch
-  of "Vivacité": the slider multiplies them by 2, 1.5, 1, 0.6 and 0.35
-  from "Calme" to "Agitée"; the remarks keep their own pace whatever the
-  slider; the chance she crawls
-  back after being dropped (default 25 %); the length of a focus session
-  (default 45 minutes) and whether it turns notification banners off
-  (on by default); the evening recap and its hour (on, 18 by default);
-- reacting to notifications, to window titles and to music;
-- error, success and busy keywords;
-- under "Tenues": whether she dresses up at all, her birthday (`MM-JJ`,
-  21 May by default; a date that does not exist is refused) and
-  "Tenue forcée", one outfit she wears whatever the date, to show it off;
+  what the extension makes of it, her size, whether she is shown at all
+  and "Couche": above the windows (default) or behind them; under
+  "Tenues", whether she dresses up at all, folding her birthday
+  (`MM-JJ`, 21 May by default; a date that does not exist is refused)
+  and "Tenue forcée", one outfit she wears whatever the date, to show
+  it off;
 - on the "Cerveau" page, the conversation daemon: whether to use it,
   whether it may write some of her idle remarks, and the shortcut to
   talk to her;
