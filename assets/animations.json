@@ -544,5 +544,99 @@
     "boucle": true,
     "usage": "Bouderie, les yeux tournés vers la souris (en haut à gauche) : menace_tenue avec les yeux décalés, dérivée par scripts/make-eyes.py",
     "planche": "menace_yeux_nord_ouest/menace_yeux_nord_ouest_planche.png"
+  },
+  "lecture": {
+    "images": 9,
+    "taille": "80x80",
+    "durees_ms": [
+      1800,
+      140,
+      140,
+      140,
+      140,
+      140,
+      140,
+      140,
+      1800
+    ],
+    "boucle": true,
+    "usage": "Lit, en boucle, quand elle est tranquille depuis un moment : une page tournée de temps en temps",
+    "planche": "lecture/lecture_planche.png"
+  },
+  "tricot": {
+    "images": 9,
+    "taille": "80x80",
+    "durees_ms": [
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      160,
+      160
+    ],
+    "boucle": true,
+    "usage": "Tricote, en boucle, quand elle est tranquille depuis un moment : une aiguille puis l'autre",
+    "planche": "tricot/tricot_planche.png"
+  },
+  "jonglage": {
+    "images": 9,
+    "taille": "80x80",
+    "durees_ms": [
+      110,
+      110,
+      110,
+      110,
+      110,
+      110,
+      110,
+      110,
+      110
+    ],
+    "boucle": true,
+    "usage": "Jongle avec trois balles, en boucle, quand elle est tranquille depuis un moment : un bras lance haut, l'autre renvoie bas, chacun son tour",
+    "planche": "jonglage/jonglage_planche.png"
+  },
+  "grignotage": {
+    "images": 9,
+    "taille": "80x80",
+    "durees_ms": [
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      220,
+      220
+    ],
+    "boucle": true,
+    "usage": "Grignote un cookie, en boucle, quand elle est tranquille depuis un moment : elle mâche, une miette tombe",
+    "planche": "grignotage/grignotage_planche.png"
+  },
+  "danse": {
+    "images": 14,
+    "taille": "80x80",
+    "durees_ms": [
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120,
+      120
+    ],
+    "boucle": true,
+    "usage": "Danse, en boucle, à la place d'une occupation quand un lecteur joue de la musique : un tentacule levé en l'air façon disco, à droite puis à gauche"
   }
 }

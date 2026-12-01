@@ -660,6 +660,86 @@
     "C'est à moi maintenant.",
     "Il bouge plus. Je l'ai eu."
   ],
+  "passage": [
+    "Mini a encore cru un truc. Je te raconte pas.",
+    "Je passais. Mini m'énerve, là-bas.",
+    "On retourne au cinéma quand, au juste.",
+    "Le dernier film était long. J'ai rien dit, remarque.",
+    "Tu m'as encore laissée en bas, l'autre soir. J'ai noté.",
+    "J'ai fait le tour de l'écran. C'est petit, chez toi.",
+    "Je viens voir si tu bosses. Bon. À peu près.",
+    "Mini dit bonjour. Moi non.",
+    "J'ai compté mes bras. Toujours huit.",
+    "Je venais te dire un truc. J'ai oublié. Tant pis.",
+    "On s'ennuie, de mon côté. Du tien aussi, on dirait.",
+    "Mini a voulu ma place. Il a pas insisté.",
+    "Je reste pas. J'ai des choses à ne pas faire.",
+    "Ton lit me manque. Enfin, ma place dessus.",
+    "Je suis venue. Voilà. C'est tout.",
+    "Avec Mini on prépare un truc. Tu sauras pas quoi.",
+    "T'as l'air de bosser. Je dérange, donc.",
+    "J'ai rien de spécial à dire. Je le dis en personne.",
+    "Tu me regardes jamais, là-bas. Je me déplace.",
+    "La chambre est mieux rangée que ton bureau. Et de loin.",
+    "Huit bras. En boxe, c'est interdit. Dommage.",
+    "Je m'entraînais, là-bas. Crochet, crochet, crochet. Huit fois.",
+    "Mini veut pas faire sparring. Il a raison.",
+    "Je regarderais bien un combat. Toi, tu as ça à finir."
+  ],
+  "ennui": [
+    "Tu réfléchis ou tu dors.",
+    "Ça fait un moment que rien ne bouge. Je viens voir.",
+    "Tu attends quoi, au juste.",
+    "On s'ennuie à deux, c'est déjà mieux.",
+    "T'as lâché le clavier. Je l'ai vu.",
+    "Si tu regardes le plafond, dis-le. Je regarde aussi.",
+    "Rien ne se passe. Je suis venue vérifier. Rien ne se passe.",
+    "Tu fais une pause. Sans moi. Je note.",
+    "Huit bras pour t'occuper et tu fixes l'écran.",
+    "Je peux te montrer mon crochet du gauche, si tu t'ennuies.",
+    "Mini aurait déjà fait une bêtise, à ta place.",
+    "C'est calme. Je me méfie."
+  ],
+  "lundi": [
+    "Lundi. Je compatis. De loin.",
+    "C'est lundi. On fait comme si de rien n'était.",
+    "Encore un lundi. Il en reste beaucoup.",
+    "Lundi. Le week-end a été trop court, je sais.",
+    "On est lundi. Vas-y doucement.",
+    "Lundi. Personne n'a rien demandé."
+  ],
+  "hiver": [
+    "Il fait nuit tôt. Ça m'arrange pas plus que toi.",
+    "C'est l'hiver. On reste dedans, ça tombe bien.",
+    "Il fait froid dehors, paraît-il. Ici, ça va.",
+    "L'hiver, tout le monde râle. Enfin de la compagnie.",
+    "Les jours sont courts. Les tiens, pas tellement.",
+    "Saison des plaids. Je note que j'en ai pas."
+  ],
+  "printemps": [
+    "C'est le printemps. Dehors, pas ici.",
+    "Il paraît qu'il fait beau. On vérifiera pas.",
+    "Les jours rallongent. Les tiens aussi, remarque.",
+    "Tout repousse. Même tes onglets.",
+    "Le printemps. Les gens sortent. Pas nous.",
+    "Il y a du soleil quelque part. Derrière l'écran, sans doute."
+  ],
+  "ete": [
+    "C'est l'été. Tu es devant un écran. Bon.",
+    "Il fait chaud. Je fonds pas, c'est déjà ça.",
+    "Les autres sont en vacances. Nous, on tient la boutique.",
+    "L'été, tout tourne au ralenti. Enfin mon rythme.",
+    "Il y a une plage quelque part. Loin.",
+    "Bois de l'eau. Je le dirai qu'une fois."
+  ],
+  "automne": [
+    "C'est l'automne. Tout tombe. Pas le build, espérons.",
+    "Il pleut sûrement. Je regarde pas dehors.",
+    "La rentrée est passée. On s'en remet doucement.",
+    "L'automne. Saison officielle de la mauvaise humeur.",
+    "Il fait gris. Ça va bien avec le reste.",
+    "Les feuilles tombent. Ta liste de choses à faire, moins."
+  ],
   "bilan": [
     "Bilan : {notifs} notifs, {erreurs} erreurs. Journée normale, donc.",
     "Aujourd'hui : {notifs} notifs, {succes} succès. On prend.",

@@ -6,6 +6,8 @@
  * lacks; it reads no file, so it runs under node and in the preferences.
  */
 
+import {DANCE, PASTIMES} from './pastimes.js';
+
 export const PACK_FRAME_SIZE = 80;
 
 /**
@@ -119,6 +121,10 @@ export const EYE_POSE_GROUPS: ReadonlyArray<readonly [restPose: string, prefix: 
     ['menace_tenue', 'menace_yeux'],
 ];
 
+function quoted(names: readonly string[]): string {
+    return names.map(name => `« ${name} »`).join(', ');
+}
+
 function eyePoses(prefix: string): string[] {
     return EYE_DIRECTIONS.map(direction => `${prefix}_${direction}`);
 }
@@ -129,6 +135,8 @@ export const KNOWN_ANIMATIONS: readonly string[] = [
     ...SUBSTITUTES.map(([animation]) => animation),
     ...MIRRORED_WHEN_MISSING.map(([animation]) => animation),
     ...OPTIONAL_GESTURES,
+    ...PASTIMES,
+    DANCE,
     ...MENACE_GROUP,
     ...EYE_POSE_GROUPS.flatMap(([, prefix]) => eyePoses(prefix)),
 ];
@@ -212,9 +220,16 @@ export function reviewAnimations(names: Iterable<string>): AnimationReview {
     const missing = KNOWN_ANIMATIONS.filter(name => !present.has(name));
     const gesturesMissing = missing.filter(name => (OPTIONAL_GESTURES as readonly string[]).includes(name) && name !== 'tapote');
     if (gesturesMissing.length > 0)
-        notes.push(`Sans ${gesturesMissing.map(name => `« ${name} »`).join(', ')} : pas de geste, la réplique seule.`);
+        notes.push(`Sans ${quoted(gesturesMissing)} : pas de geste, la réplique seule.`);
     if (missing.includes('tapote'))
         notes.push('Sans « tapote » : pas d\'impatience devant un chargement qui traîne.');
+    const pastimesMissing = PASTIMES.filter(name => missing.includes(name));
+    if (pastimesMissing.length === PASTIMES.length)
+        notes.push(`Sans ${quoted(pastimesMissing)} : pas d'occupation quand elle est tranquille.`);
+    else if (pastimesMissing.length > 0)
+        notes.push(`Sans ${quoted(pastimesMissing)} : elle s'occupe avec le reste.`);
+    if (missing.includes(DANCE))
+        notes.push(`Sans « ${DANCE} » : elle ne danse pas sur la musique.`);
     if (MENACE_GROUP.every(name => missing.includes(name)))
         notes.push('Sans « menace » : elle boude en pose d\'attente.');
     for (const [restPose, prefix] of EYE_POSE_GROUPS) {

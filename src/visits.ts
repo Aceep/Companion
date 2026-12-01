@@ -26,12 +26,34 @@ const STOP_SHORT = 30;
  * beside it, the way a dodge does, or in the bottom-right corner when it
  * takes the whole row.
  */
-function visitSpot(window: Rect, size: number, area: Bounds, y: number): Point {
+export function visitSpot(window: Rect, size: number, area: Bounds, y: number): Point {
     const centred = Math.min(area.maxX, Math.max(area.minX, window.x + window.width / 2 - size / 2));
     if (overlapRatio({x: centred, y, width: size, height: size}, window) <= OVERLAP_LIMIT)
         return {x: centred, y};
     const x = freeSpotOnRow(centred, size, window, area.minX, area.maxX);
     return x === null ? {x: area.maxX, y: area.maxY} : {x, y};
+}
+
+/**
+ * What keeps her from setting off somewhere from her spot: dodging,
+ * perched, hiding, storming off, sulking, focusing, in a meeting, asleep,
+ * carried or crawling.
+ */
+export function visitBlockers(presence: Presence, behaviour: IdleBehaviour, inMeeting: boolean): VisitBlocker[] {
+    const reasons: [VisitBlocker, boolean][] = [
+        ['dodging', presence.isDodged],
+        ['perched', presence.isPerched],
+        ['hiding', presence.isAway],
+        ['storming', presence.isStorming || behaviour.isFurious],
+        ['sulking', behaviour.isSulking],
+        ['focus', behaviour.focusMode],
+        ['meeting', inMeeting],
+        ['asleep', behaviour.isAsleep],
+        ['carried', behaviour.isDragging],
+        // Her own crawl, or a trip she is on: a visit sets off from her spot, not from halfway somewhere.
+        ['crawling', behaviour.isCrawling || !presence.isHome],
+    ];
+    return reasons.filter(([, applies]) => applies).map(([blocker]) => blocker);
 }
 
 /**
@@ -51,6 +73,8 @@ export class Visits {
     private readonly timers: TimerPool;
     /** A meeting, silent or hidden: she keeps to her room. */
     private readonly inMeeting: () => boolean;
+    /** On an outing of her own, which is a visit too: it ends by itself, not when the focus says so. */
+    private readonly onOuting: () => boolean;
     private readonly curiosity = new Curiosity();
     private cancelLook: (() => void) | null = null;
 
@@ -62,6 +86,7 @@ export class Visits {
         eyes: EyesFollower,
         timers: TimerPool,
         inMeeting: () => boolean,
+        onOuting: () => boolean,
     ) {
         this.sprite = sprite;
         this.presence = presence;
@@ -70,6 +95,7 @@ export class Visits {
         this.eyes = eyes;
         this.timers = timers;
         this.inMeeting = inMeeting;
+        this.onOuting = onOuting;
     }
 
     /** Looks only while she is shown; whatever visit she is on, the presence ends it when she is hidden. */
@@ -101,6 +127,8 @@ export class Visits {
     }
 
     private look(): void {
+        if (this.onOuting())
+            return;
         const window = this.focusedWindow();
         const step = this.curiosity.update({
             now: Date.now(),
@@ -133,23 +161,8 @@ export class Visits {
         });
     }
 
-    /** Not while dodging, perched, hiding, storming off, sulking, focusing, in a meeting, asleep, carried or crawling. */
     private blockers(): VisitBlocker[] {
-        const {presence, behaviour} = this;
-        const reasons: [VisitBlocker, boolean][] = [
-            ['dodging', presence.isDodged],
-            ['perched', presence.isPerched],
-            ['hiding', presence.isAway],
-            ['storming', presence.isStorming || behaviour.isFurious],
-            ['sulking', behaviour.isSulking],
-            ['focus', behaviour.focusMode],
-            ['meeting', this.inMeeting()],
-            ['asleep', behaviour.isAsleep],
-            ['carried', behaviour.isDragging],
-            // Her own crawl, or a trip she is on: a visit sets off from her spot, not from halfway somewhere.
-            ['crawling', behaviour.isCrawling || !presence.isHome],
-        ];
-        return reasons.filter(([, applies]) => applies).map(([blocker]) => blocker);
+        return visitBlockers(this.presence, this.behaviour, this.inMeeting());
     }
 
     /** A window she could go and see: a normal one, shown, not the desktop's. */

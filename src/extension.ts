@@ -10,6 +10,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {IdleBehaviour, type NudgeReaction, type ReactionOptions} from './behaviour.js';
+import {WAIT_BEFORE_PASTIME} from './boredom.js';
 import {Brain, BrainError, type BrainErrorKind} from './brain.js';
 import {SpeechBubble} from './bubble.js';
 import {contextJson} from './context.js';
@@ -29,13 +30,14 @@ import {MusicWatcher} from './music.js';
 import {NudgeService, type RemindOutcome} from './nudge.js';
 import {INFO_MAX, TEXT_IN_LINE_MAX, oneLine, ticketCount, type NudgeKind} from './nudgetext.js';
 import {OutfitCatalog, OutfitLayer, loadOutfits} from './outfit.js';
+import {Outings} from './outings.js';
 import {loadPack, type LoadedPack} from './packs.js';
 import {AnimationPlayer, IDLE_ANIMATION} from './player.js';
 import {Positioner} from './positioner.js';
 import {Presence} from './presence.js';
 import {PromptBox} from './prompt.js';
 import {MAX_PENDING, REMINDER_EXAMPLE, ReminderCenter, clockLabel, parseReminderRequest, plainConfirmation, whenLabel, type DeliveryKind, type Reminder} from './reminders.js';
-import {CrepeSettings, TALK_SHORTCUT_KEY} from './settings.js';
+import {ANTICS_SHORTCUT_KEY, CrepeSettings, TALK_SHORTCUT_KEY} from './settings.js';
 import {CrepeSprite, HEAD_PADDING} from './sprite.js';
 import {StatsStore, dayKey} from './stats.js';
 import {isTerminal} from './terminals.js';
@@ -101,6 +103,7 @@ export default class CrepeExtension extends Extension {
     private eyes: EyesFollower | null = null;
     private dodger: Dodger | null = null;
     private visits: Visits | null = null;
+    private outings: Outings | null = null;
     private bubble: SpeechBubble | null = null;
     private voice: Voice | null = null;
     private positioner: Positioner | null = null;
@@ -128,7 +131,7 @@ export default class CrepeExtension extends Extension {
     private lastCommandFailureAt = 0;
     /** Writable so a test can seat a terminal at the focus. */
     private terminalFocused: () => boolean = () => this.focusedWindowIsTerminal();
-    private shortcutAdded = false;
+    private shortcutsAdded = false;
     /** The desktop's own notification settings, where banners are turned off. */
     private desktopNotifications: Gio.Settings | null = null;
     private bannersHandlerId: number | null = null;
@@ -138,6 +141,8 @@ export default class CrepeExtension extends Extension {
     /** The window whose title keeps her waiting, timed or already tapped at. */
     private waitingWindowId: number | null = null;
     private cancelImpatience: (() => void) | null = null;
+    /** Runs out when a wait has outlasted her tapping long enough for her to do something else. */
+    private cancelPastime: (() => void) | null = null;
     /** Writable so a test can make her point every time. */
     private pointChance = POINT_CHANCE;
     private lastWindowPointAt = 0;
@@ -251,7 +256,10 @@ export default class CrepeExtension extends Extension {
             this.eyes = eyes;
             this.dodger = new Dodger(sprite, presence, behaviour, positioner, timers, () => behaviour.remark('esquive'));
             const inMeeting = () => this.meetingState.silent || this.meetingState.hidden;
-            this.visits = new Visits(sprite, presence, behaviour, positioner, eyes, timers, inMeeting);
+            this.visits = new Visits(sprite, presence, behaviour, positioner, eyes, timers, inMeeting,
+                () => this.outings?.isOut === true);
+            const outings = new Outings(sprite, presence, behaviour, positioner, eyes, timers, settings, inMeeting);
+            this.outings = outings;
             // Fed by the eyes' polling and dropped with them: nothing of its own to tear down.
             eyes.setWatcher(new PointerGame(sprite, presence, behaviour, positioner, eyes, body, inMeeting));
             behaviour.setStormHandler({
@@ -278,6 +286,7 @@ export default class CrepeExtension extends Extension {
                 muteNotifications: () => desktopNotifications.set_boolean('show-banners', false),
                 canConverse: () => settings.brain && this.brain?.available === true,
                 openPrompt: () => this.openPrompt(),
+                doSomething: () => outings.perform(),
                 forgetConversation: () => this.forgetConversation(),
                 toggleFocus: () => this.toggleFocus(),
                 isFocusing: () => behaviour.focusMode,
@@ -401,6 +410,11 @@ export default class CrepeExtension extends Extension {
             settings.onChanged('crawl', () => behaviour.refresh());
             settings.onChanged('crawl-interval-minutes', () => behaviour.refresh());
             settings.onChanged('comment-interval-minutes', () => behaviour.refresh());
+            settings.onChanged('liveliness', () => {
+                outings.refresh();
+                behaviour.refresh();
+            });
+            settings.onChanged('entertain-when-bored', () => outings.refresh());
             settings.onChanged('stats', () => stats.settingChanged());
             settings.onChanged('hide-during-screencast', () => this.syncMeeting());
             settings.onChanged('quiet-during-calls', () => this.syncMeeting());
@@ -422,6 +436,7 @@ export default class CrepeExtension extends Extension {
             this.errors = new ErrorHistory();
             this.ink = new InkSplatter(assetsDir, timers, () => this.themeScale());
             this.trackGate = new TrackGate(() => this.music?.isPlaying === true);
+            behaviour.setMusicSource(() => this.music?.isPlaying === true);
             this.reminders = new ReminderCenter({
                 read: () => settings.reminders,
                 write: json => {
@@ -451,7 +466,9 @@ export default class CrepeExtension extends Extension {
             // The window manager reads the accelerator from the schema and follows its changes on its own.
             Main.wm.addKeybinding(TALK_SHORTCUT_KEY, settings.gsettings, Meta.KeyBindingFlags.NONE,
                 Shell.ActionMode.NORMAL, () => this.openPrompt());
-            this.shortcutAdded = true;
+            Main.wm.addKeybinding(ANTICS_SHORTCUT_KEY, settings.gsettings, Meta.KeyBindingFlags.NONE,
+                Shell.ActionMode.NORMAL, () => outings.perform());
+            this.shortcutsAdded = true;
             // Settled before she is shown, so starting mid-call does not flash her on screen.
             this.meeting = new MeetingMonitor(() => this.syncMeeting());
             this.meetingState = this.currentMeetingMode();
@@ -521,9 +538,11 @@ export default class CrepeExtension extends Extension {
         this.cancelOutfitCheck = null;
         this.cancelOutfitLine?.();
         this.cancelOutfitLine = null;
-        if (this.shortcutAdded)
+        if (this.shortcutsAdded) {
             Main.wm.removeKeybinding(TALK_SHORTCUT_KEY);
-        this.shortcutAdded = false;
+            Main.wm.removeKeybinding(ANTICS_SHORTCUT_KEY);
+        }
+        this.shortcutsAdded = false;
         // Closing it pops its modal grab; it follows the sprite, so it goes before it.
         this.prompt?.destroy();
         this.prompt = null;
@@ -537,6 +556,8 @@ export default class CrepeExtension extends Extension {
         this.windows = null;
         this.cancelImpatience?.();
         this.cancelImpatience = null;
+        this.cancelPastime?.();
+        this.cancelPastime = null;
         this.waitingWindowId = null;
         this.longTasks = null;
         this.errors = null;
@@ -570,6 +591,8 @@ export default class CrepeExtension extends Extension {
         this.dodger = null;
         this.visits?.stop();
         this.visits = null;
+        this.outings?.stop();
+        this.outings = null;
 
         // Disabled mid-crawl (a logout), she stays where she stopped and that is her spot next time,
         // rather than being snapped back to where the crawl began. A trip she was sent on is not
@@ -618,10 +641,8 @@ export default class CrepeExtension extends Extension {
     }
 
     /**
-     * Hiding means leaving the stage, not just `visible = false`: the layout
-     * manager rewrites `visible` on fullscreen-tracked chrome whenever the
-     * overview or a fullscreen window comes and goes, which would bring a
-     * toggled-off Crêpe back.
+     * Hiding means leaving the stage, not just `visible = false`: off it,
+     * her hitbox takes no clicks and nothing restacks her under the windows.
      */
     private applyVisibility(): void {
         if (!this.settings || !this.layer || !this.behaviour || !this.presence)
@@ -636,6 +657,7 @@ export default class CrepeExtension extends Extension {
             this.syncEyes();
             this.syncDodge();
             this.visits?.sync(true);
+            this.outings?.sync(true);
             return;
         }
         this.prompt?.close();
@@ -645,6 +667,7 @@ export default class CrepeExtension extends Extension {
         this.syncEyes();
         this.syncDodge();
         this.visits?.sync(false);
+        this.outings?.sync(false);
         // Hidden for good means back home: showing her again should not find her off-screen.
         this.presence.stop();
         this.behaviour.stop();
@@ -1247,8 +1270,25 @@ export default class CrepeExtension extends Extension {
         this.waitingWindowId = windowId;
         this.cancelImpatience = timers.schedule(delayMs, () => {
             this.cancelImpatience = null;
-            if (!behaviour.startTapping() && !behaviour.isTapping)
+            // Out to pass the time, she is not tapping at what she went to see: the wait is hers again once home.
+            if (this.outings?.isOut)
                 this.armImpatience(windowId, IMPATIENCE_RETRY);
+            else if (behaviour.startTapping())
+                this.armPastime();
+            else if (!behaviour.isTapping)
+                this.armImpatience(windowId, IMPATIENCE_RETRY);
+        });
+    }
+
+    /** Still waiting a while after she started tapping: tapping is not much of a pastime. */
+    private armPastime(): void {
+        if (!this.timers)
+            return;
+        this.cancelPastime?.();
+        this.cancelPastime = this.timers.schedule(WAIT_BEFORE_PASTIME, () => {
+            this.cancelPastime = null;
+            if (this.waitingWindowId !== null)
+                this.outings?.passTheTime();
         });
     }
 
@@ -1267,6 +1307,8 @@ export default class CrepeExtension extends Extension {
     private endWait(): void {
         this.cancelImpatience?.();
         this.cancelImpatience = null;
+        this.cancelPastime?.();
+        this.cancelPastime = null;
         this.waitingWindowId = null;
         this.behaviour?.stopTapping();
     }

@@ -10,7 +10,7 @@ import {
 const CREPE_ANIMATIONS = [
     'respiration', 'soupir', 'endormie', 'baillement', 'regard_droite', 'regard_gauche', 'pouce', 'facepalm',
     'sursaut', 'coucou', 'menace', 'marche_droite', 'marche_gauche', 'attente', 'clignement', 'applaudissement',
-    'tapote', 'chut', 'pointer', 'gratter', 'menace_tenue', 'menace_clignement', 'menace_rangee',
+    'tapote', 'chut', 'pointer', 'gratter', 'menace_tenue', 'menace_clignement', 'menace_rangee', 'lecture', 'tricot', 'jonglage', 'grignotage', 'danse',
     ...EYE_DIRECTIONS.map(direction => `yeux_${direction}`),
     ...EYE_DIRECTIONS.map(direction => `menace_yeux_${direction}`),
 ];
@@ -119,13 +119,29 @@ describe('reviewAnimations', () => {
     });
 
     it('lists what it does not know and ignores it', () => {
-        const review = reviewAnimations([...MINIMAL, 'danse', 'attente_bis']);
-        assert.deepEqual(review.unknown, ['attente_bis', 'danse']);
+        const review = reviewAnimations([...MINIMAL, 'valse', 'attente_bis']);
+        assert.deepEqual(review.unknown, ['attente_bis', 'valse']);
     });
 
     it('does not mirror a walk the pack drew', () => {
         const review = reviewAnimations([...MINIMAL, 'marche_gauche']);
         assert.equal(review.mirrored.size, 0);
+    });
+
+    it('says she has no pastime when the pack drew none', () => {
+        const review = reviewAnimations(MINIMAL);
+        assert.ok(review.notes.some(note => note.includes('pas d\'occupation')));
+    });
+
+    it('says she does not dance when the pack drew no dance', () => {
+        const review = reviewAnimations(MINIMAL);
+        assert.ok(review.notes.some(note => note.includes('« danse »') && note.includes('musique')));
+    });
+
+    it('says she keeps the pastimes the pack drew', () => {
+        const review = reviewAnimations([...MINIMAL, 'lecture']);
+        assert.ok(review.notes.some(note => note.includes('« tricot »') && note.includes('avec le reste')));
+        assert.ok(!review.notes.some(note => note.includes('« lecture »')));
     });
 });
 

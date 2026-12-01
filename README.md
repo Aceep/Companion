@@ -52,29 +52,43 @@ gnome-extensions enable crepe@aceep.github.io
 A "Crêpe" toggle in the quick settings menu hides or shows her without
 disabling the extension. Settings live in the extension's preferences:
 
+- on the "Caractère" page: "Vivacité", a slider from "Calme" to "Agitée"
+  for how often she goes out by herself (0 never, then about every 20,
+  10, 5 and 2 minutes; default 2) and takes up a pastime (never, then
+  about every 25, 12, 6 and 3 minutes), its subtitle telling what the
+  notch set comes to; the shortcut that asks her to do something right
+  now (`Super+J` by default) and "Me distrait quand je m'ennuie" (on by
+  default). "Se promène" folds what depends on it: the average minutes
+  between two crawls of her own (default 5), and the chance she crawls
+  back after being dropped (default 25 %). Those crawls and her fidgets
+  (every one to three minutes) are the middle notch of "Vivacité": the
+  slider multiplies them by 2, 1.5, 1, 0.6 and 0.35 from "Calme" to
+  "Agitée", and the row says what it comes to right now. Then perching
+  on the focused window (off by default) and "S'écarte de la fenêtre
+  active" (on by default). "Parle" folds the average minutes between two
+  idle remarks (default 30, whatever the slider), how much she speaks
+  her own language and whether she remarks on music. Each wait is
+  picked between two thirds and four thirds of its average, 0 meaning
+  never. Last, the minutes of inactivity before she falls asleep and the
+  hour after which she goes to bed by herself (0 turns it off, default
+  20);
+- on the "Réactions" page, reacting to notifications and to window
+  titles, ink, "Suit la souris des yeux" (on by default), and the error,
+  success and busy keywords;
+- on the "Travail" page, the length of a focus session (default 45
+  minutes) and whether it turns notification banners off (on by
+  default), hiding during screencasts and keeping quiet during calls,
+  the minutes of continuous activity before she suggests a break (0
+  turns it off, default 50), and the evening recap with its hour (on,
+  18 by default);
 - on the "Apparence" page, the sprite pack she is drawn from (Crêpe, or
   a folder of `~/.local/share/crepe/packs`, see [PACKS.md](PACKS.md)),
-  what the extension makes of it, her size, and whether she is shown at
-  all;
-- minutes of inactivity before she falls asleep, and the hour after
-  which she goes to bed by herself (0 turns it off, default 20);
-- minutes of continuous activity before she suggests a break (0 turns
-  it off, default 50);
-- crawling, talking, perching on the focused window (off by default);
-- "Suit la souris des yeux" (on by default), "S'écarte de la fenêtre
-  active" (on by default) and "Couche": above the windows (default) or
-  behind them;
-- under "Rythme": the average minutes between two idle remarks (default
-  30) and two crawls of her own (default 5), each wait picked between two
-  thirds and four thirds of it, 0 meaning never; the chance she crawls
-  back after being dropped (default 25 %); the length of a focus session
-  (default 45 minutes) and whether it turns notification banners off
-  (on by default); the evening recap and its hour (on, 18 by default);
-- reacting to notifications, to window titles and to music;
-- error, success and busy keywords;
-- under "Tenues": whether she dresses up at all, her birthday (`MM-JJ`,
-  21 May by default; a date that does not exist is refused) and
-  "Tenue forcée", one outfit she wears whatever the date, to show it off;
+  what the extension makes of it, her size, whether she is shown at all
+  and "Couche": above the windows (default) or behind them; under
+  "Tenues", whether she dresses up at all, folding her birthday
+  (`MM-JJ`, 21 May by default; a date that does not exist is refused)
+  and "Tenue forcée", one outfit she wears whatever the date, to show
+  it off;
 - on the "Cerveau" page, the conversation daemon: whether to use it,
   whether it may write some of her idle remarks, and the shortcut to
   talk to her;
@@ -89,8 +103,10 @@ gnome-extensions prefs crepe@aceep.github.io
 
 ## What she does
 
-- Sits still and blinks every few seconds. Once or twice a minute she
-  breathes, sighs, yawns or glances towards the pointer.
+- Sits still and blinks every few seconds. Every one to three minutes
+  (more or less often as "Vivacité" says) she breathes, sighs, yawns,
+  glances towards the pointer, scratches her head or taps a tentacle
+  for three seconds.
 - Falls asleep after a configurable idle time, waves when you come back.
 - Jumps on any notification. If its title or body contains an error
   keyword she facepalms instead; a success keyword earns a thumbs up.
@@ -117,7 +133,7 @@ gnome-extensions prefs crepe@aceep.github.io
   `pytest`, `chargement`...; the list is a setting) for two minutes or
   more, then stops saying it, earns a thumbs up and a remark about
   patience. If the title turns to an error instead, the facepalm wins.
-- Every few minutes (5 on average, a setting) she crawls sideways to a
+- Every few minutes (5 on average, a setting, scaled by "Vivacité") she crawls sideways to a
   new spot: two times out of three on the monitor she is on, otherwise
   on one she can crawl to beside it, never one above or below.
 - "Se cacher" in her menu sends her crawling to the nearest wall, an
@@ -200,7 +216,8 @@ gnome-extensions prefs crepe@aceep.github.io
 - She talks, a little. A bubble above her head shows a short line when a
   notification arrives, when something fails or succeeds, when you click
   her, when she falls asleep or wakes up, and now and then for no reason
-  (every 30 minutes on average, a setting; 0 turns those off).
+  (every 30 minutes on average, a setting scaled by "Vivacité"; 0 turns
+  those off).
   Greetings get a remark about the hour now and then (morning, evening,
   Friday afternoon). The first greeting or click of the day, before ten,
   tells the time.
@@ -312,6 +329,45 @@ gnome-extensions prefs crepe@aceep.github.io
   asleep, carried or crawling. Picked up, sent to hide, storming off or
   toggled off, the visit is over; the room she went to see unplugged, she
   heads home.
+- Every so often, as "Vivacité" says, she goes out: next to the window
+  you work in, on her monitor or another, or to explore, which is another
+  window of the workspace or a corner of a monitor. Both get even odds
+  when both can be done, and a sight less than two of her widths away is
+  no trip. Once there she looks at it (from a corner, at the middle of
+  the screen), a second and a half later makes a gesture (a wave, a sigh
+  or a glance at the pointer for you; a head scratch, a yawn or a sigh
+  for the rest), and six seconds after arriving crawls home. Exploring,
+  she says nothing. Looking in on you, one time in two she has a word
+  (`passage`): about her own life two times in three, otherwise about
+  the moment, which is its season (`hiver`, `printemps`, `ete`,
+  `automne`, by the month), the morning, the evening or the Friday
+  afternoon the greetings already know, or a Monday before 14:00
+  (`lundi`). An outing is a visit: her spot does not move, and the same things
+  keep her from setting off, "Se promène" off included. "Fais quelque
+  chose" in her menu, or its shortcut, sends her out at once; when she
+  cannot go anywhere she makes a gesture where she is (applause, a head
+  scratch, a wave or a thumbs up), unless she sleeps, sulks or focuses.
+- With "Me distrait quand je m'ennuie" (on by default), your boredom
+  sends her out too, once every ten minutes at most. Nothing touched for
+  a minute and a half while you are still at the desk, and she comes to
+  the window you were in, makes her gesture and says so (`ennui`); when
+  that window is next to her already, or there is none, she glances at
+  the pointer and says it from where she is. A window title still
+  loading a minute after she started tapping, and she goes out as she
+  would on her own, then comes back to her tapping if it is not over.
+- Every so often too, as "Vivacité" says (never at the lowest notch,
+  then about every 25, 12, 6 and 3 minutes), she takes up a pastime
+  where she is: she reads, knits, juggles or has a snack, for 20 to 45
+  seconds, without a word. Only
+  from her resting pose, and not while she sulks, focuses, sleeps or is
+  away; due mid-gesture, mid-crawl, carried or tapping, she tries again
+  15 seconds later, and so does an outing due while she is carried or
+  crawling. A reaction, a click, an outing, being picked up or a focus
+  session puts it down at once. A pack draws any of them (`lecture`,
+  `tricot`, `jonglage`,
+  `grignotage`); without any, she has no pastime. While a player on
+  this desktop plays music and "Commente la musique" is on, her pastime
+  is a dance (`danse`) instead, which stops with the music.
 
 ## Tenues
 
@@ -564,8 +620,12 @@ gdbus call --session --dest org.gnome.Shell --object-path /io/github/aceep/Crepe
 | `src/presence.ts` | Where she is when not at her spot: hiding off-screen, storming off, perched on the focused window, out of its way, visiting another room. Drives the trips there and back |
 | `src/curiosity.ts` | When she goes to see the room you work in and when she comes back, and her game with a pointer left alone. No GNOME dependency |
 | `src/visits.ts` | Visits to another room and to the pointer: where the focus and the pointer are, where she goes, and the way back |
+| `src/antics.ts` | How often she goes out by herself, which sight she picks and the gestures she makes there. No GNOME dependency |
+| `src/pastimes.ts` | Which pastime she takes up when left alone, how often and for how long. No GNOME dependency |
+| `src/outings.ts` | Her outings: the windows and corners worth one, the trip there, the gesture and the way home, by herself, on demand or sent by your boredom |
+| `src/boredom.ts` | How long a stillness or a wait must last before she does something about it, and how often she may. No GNOME dependency |
 | `src/drag.ts` | Click versus drag on the hitbox, pointer grab while she is carried |
-| `src/menu.ts` | Right-click menu: preferences, focus session, crawl and talk switches, off-screen and hide entries, temporary mute offer, conversation entries |
+| `src/menu.ts` | Right-click menu: preferences, a show on demand, focus session, crawl and talk switches, off-screen and hide entries, temporary mute offer, conversation entries |
 | `src/behaviour.ts` | Blinks, rare fidgets, crawling, sleep on idle and at bedtime, wave on return, reactions, impatient tapping, hush, pestering, break reminder, focus sessions, trips she is sent on, events worth a line |
 | `src/mood.ts` | Annoyance score from clicks and moves, decay, sulking and storming off. No GNOME dependency |
 | `src/nudge.ts` | The `io.github.aceep.Crepe` D-Bus object scripts call (`Nudge`, `Remind`, `Ping`) |

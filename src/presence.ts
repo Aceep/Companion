@@ -222,7 +222,7 @@ export class Presence {
             if (pastEdge)
                 slideOff(done);
             else
-                this.positioner.moveTo(edgeX, speed, () => slideOff(done));
+                this.positioner.moveTo({x: edgeX, y: this.sprite.actor.y}, speed, () => slideOff(done));
         }, () => {
             this.state = 'away';
             // Past a wall may still lie a monitor that does not quite touch it; a fury is not something to watch.

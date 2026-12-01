@@ -6,6 +6,8 @@ const MINUTE = 60 * 1000;
 
 /** Read by the window manager itself, which binds the shortcut straight from the schema. */
 export const TALK_SHORTCUT_KEY = 'talk-shortcut';
+/** Bound the same way: asks her for an outing, or a gesture, right now. */
+export const ANTICS_SHORTCUT_KEY = 'antics-shortcut';
 
 /** Over every window like the shell's own chrome, or under them, just above the desktop. */
 export type Layer = 'top' | 'behind';
@@ -37,6 +39,8 @@ export type SettingsKey =
     | 'brain-remarks'
     | 'comment-interval-minutes'
     | 'crawl-interval-minutes'
+    | 'liveliness'
+    | 'entertain-when-bored'
     | 'homesick-percent'
     | 'focus-minutes'
     | 'focus-dnd'
@@ -174,6 +178,16 @@ export class CrepeSettings {
     /** Average wait between two crawls of her own; 0 means none, whatever `crawl` says. */
     get crawlIntervalMs(): number {
         return this.gsettings.get_int('crawl-interval-minutes') * MINUTE;
+    }
+
+    /** How often she goes out by herself, from 0 (never) to 4; `antics.ts` turns it into a wait. */
+    get liveliness(): number {
+        return this.gsettings.get_int('liveliness');
+    }
+
+    /** Come and see you, or find something to do, when you seem to be waiting for something. */
+    get entertainWhenBored(): boolean {
+        return this.gsettings.get_boolean('entertain-when-bored');
     }
 
     /** Chance, between 0 and 1, that a calm octopus crawls back after a drop. */

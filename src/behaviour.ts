@@ -1,9 +1,11 @@
 import Meta from 'gi://Meta';
 
+import {BUSY_RETRY_MS, livelinessFactor} from './antics.js';
 import {Recollection} from './context.js';
 import type {Point} from './geometry.js';
 import {gazePose, restPoseOf, type GazeDirection, type GazeHolder} from './gaze.js';
 import {Annoyance, type MoodLevel, type PokeKind} from './mood.js';
+import {DANCE, DANCE_CHECK_MS, choosePastime, nextPastimeDelay, pastimeDurationMs} from './pastimes.js';
 import {IDLE_ANIMATION, type AnimationPlayer} from './player.js';
 import type {Positioner} from './positioner.js';
 import type {CrepeSettings} from './settings.js';
@@ -16,8 +18,9 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
 const BLINK_EVERY: [number, number] = [3 * SECOND, 8 * SECOND];
+/** At the middle notch of the liveliness setting, which scales it. */
 const FIDGET_EVERY: [number, number] = [60 * SECOND, 180 * SECOND];
-/** Crawls and remarks come every so often around the set average, never like clockwork. */
+/** Crawls and remarks come every so often around the set average (crawls scaled by the liveliness), never like clockwork. */
 const INTERVAL_SPREAD: [number, number] = [2 / 3, 4 / 3];
 /** A remark only comes from the resting pose; if she is mid-gesture, try again shortly. */
 const COMMENT_RETRY = 5 * SECOND;
@@ -49,8 +52,8 @@ const HOMESICK_ANNOYED_FACTOR = 2;
 /** Stage pixels: dropped this close to where she was, there is nowhere to go back to. */
 const HOMESICK_MIN_DISTANCE = 40;
 
-/** Rare gestures while she waits. Looks are resolved towards the pointer. */
-const FIDGETS = ['respiration', 'soupir', 'baillement', 'regard', 'regard'] as const;
+/** Rare gestures while she waits. Looks are resolved towards the pointer; a pack may lack the last two. */
+const FIDGETS = ['respiration', 'soupir', 'baillement', 'regard', 'regard', 'gratter', TAPPING] as const;
 
 /**
  * What each reaction gives her to talk about. 'coucou' only comes from a
@@ -129,7 +132,7 @@ export interface RemarkSource {
  * without a break and she yawns at you.
  * A window that keeps her waiting gets her tapping, and with notification
  * banners off she says nothing at all.
- * Trips she is sent on (hiding, perching) go through `travel()`.
+ * Trips she is sent on (hiding, perching, outings) go through `travel()`.
  * In a focus session she holds still and keeps to herself, so only
  * clicks and `attention` nudges get through until it ends.
  */
@@ -167,6 +170,13 @@ export class IdleBehaviour implements GazeHolder {
     private cancelFuryEnd: (() => void) | null = null;
     private cancelFocusEnd: (() => void) | null = null;
     private cancelBriefTap: (() => void) | null = null;
+    private cancelPastime: (() => void) | null = null;
+    private cancelPastimeEnd: (() => void) | null = null;
+    /** The pastime last taken up, until it is put down or something else replaced it. */
+    private pastime: string | null = null;
+    private cancelDanceCheck: (() => void) | null = null;
+    /** Whether a player on this desktop plays music; never while she is not allowed to listen. */
+    private musicPlaying: () => boolean = () => false;
     /** In a focus session, until its timer or `setFocus(0)` ends it. */
     private focusing = false;
     /** Stormed off the screen, until the fury timer brings her back. */
@@ -226,6 +236,7 @@ export class IdleBehaviour implements GazeHolder {
         this.scheduleFidget();
         this.scheduleCrawl();
         this.scheduleComment();
+        this.schedulePastime();
         // Hidden mid-sulk: the end-of-sulk timer went with stop(), and nothing else would restart the fidgets.
         if (this.mood.isSulking)
             this.scheduleSulkEnd();
@@ -254,6 +265,13 @@ export class IdleBehaviour implements GazeHolder {
         this.cancelFuryEnd = null;
         this.cancelBriefTap?.();
         this.cancelBriefTap = null;
+        this.cancelPastime?.();
+        this.cancelPastime = null;
+        this.cancelPastimeEnd?.();
+        this.cancelPastimeEnd = null;
+        this.cancelDanceCheck?.();
+        this.cancelDanceCheck = null;
+        this.pastime = null;
         // Hidden or disabled, the session ends without a word; whoever turned the banners off gets to restore them.
         this.endFocus(false);
         // Hidden or disabled while gone: shown again she is home, still sulking but no longer storming off.
@@ -401,6 +419,7 @@ export class IdleBehaviour implements GazeHolder {
         this.cancelComment?.();
         this.cancelComment = null;
         this.stopTapping();
+        this.putPastimeDown();
         this.focusListener(true);
         return true;
     }
@@ -425,6 +444,10 @@ export class IdleBehaviour implements GazeHolder {
         this.remarkSource = source;
     }
 
+    setMusicSource(isPlaying: (() => boolean) | null): void {
+        this.musicPlaying = isPlaying ?? (() => false);
+    }
+
     setStormHandler(handler: StormHandler | null): void {
         this.stormHandler = handler;
     }
@@ -445,6 +468,26 @@ export class IdleBehaviour implements GazeHolder {
         const glance = pointerX < this.spriteCenterX() ? 'regard_gauche' : 'regard_droite';
         if (this.player.has(glance))
             this.playGesture(glance);
+    }
+
+    /**
+     * A gesture of her own, without a word: the point of an outing, or a
+     * show asked of her. `regard` is a glance at the pointer. Only from the
+     * resting pose (or a blink), and not while she sulks or focuses. False
+     * when she is not free for it or the pack did not draw it.
+     */
+    gesture(name: string): boolean {
+        if (!this.running || this.asleep || this.away || this.crawling || this.dragging || this.tapping ||
+            this.focusing || this.mood.isSulking)
+            return false;
+        const current = this.player.currentName;
+        if (!this.isResting(current) && current !== this.blinkName)
+            return false;
+        const drawn = name === 'regard' ? this.glanceAtPointer() : name;
+        if (!this.player.has(drawn))
+            return false;
+        this.playGesture(drawn);
+        return true;
     }
 
     /** Whether the pack drew her sulk with something held; all four of its animations come together. */
@@ -660,6 +703,7 @@ export class IdleBehaviour implements GazeHolder {
             return;
         this.disarmSleepWatch();
         this.armSleepWatch();
+        this.schedulePastime();
         // Asleep, carried or crawling, whatever ends it reschedules both with the new settings.
         if (this.asleep || this.dragging || this.crawling)
             return;
@@ -1039,16 +1083,23 @@ export class IdleBehaviour implements GazeHolder {
         // Focusing, she holds still.
         if (this.mood.isSulking || this.away || this.tapping || this.focusing)
             return;
-        this.cancelFidget = this.schedule(FIDGET_EVERY, () => {
+        const factor = livelinessFactor(this.settings.liveliness);
+        const [soonest, latest] = FIDGET_EVERY;
+        this.cancelFidget = this.schedule([soonest * factor, latest * factor], () => {
             this.cancelFidget = null;
-            this.playGesture(this.pickFidget(), () => this.goToBedIfLate());
+            const fidget = this.pickFidget();
+            // Tapping is a loop: a few taps, and bedtime waits for the next fidget.
+            if (fidget === TAPPING)
+                this.tapBriefly();
+            else
+                this.playGesture(fidget, () => this.goToBedIfLate());
         });
     }
 
     private scheduleCrawl(): void {
         this.cancelCrawl?.();
         this.cancelCrawl = null;
-        const every = this.settings.crawlIntervalMs;
+        const every = this.settings.crawlIntervalMs * livelinessFactor(this.settings.liveliness);
         if (!this.settings.crawl || every <= 0 || !this.crawlAllowed || this.away || this.mood.isSulking || this.tapping ||
             this.focusing)
             return;
@@ -1061,6 +1112,7 @@ export class IdleBehaviour implements GazeHolder {
     private scheduleComment(): void {
         this.cancelComment?.();
         this.cancelComment = null;
+        // Remarks keep their own pace: how often she talks is not how lively she is.
         const every = this.settings.commentIntervalMs;
         if (every <= 0 || this.mood.isSulking || this.away || this.focusing)
             return;
@@ -1114,7 +1166,7 @@ export class IdleBehaviour implements GazeHolder {
         this.cancelFidget?.();
         this.cancelFidget = null;
 
-        const goingRight = destination > this.spriteCenterX();
+        const goingRight = destination.x > this.spriteCenterX();
         this.player.play(goingRight ? 'marche_droite' : 'marche_gauche');
         this.positioner.moveTo(destination, CRAWL_SPEED * this.spriteScale(), () => {
             this.crawling = false;
@@ -1125,11 +1177,98 @@ export class IdleBehaviour implements GazeHolder {
         });
     }
 
+    /**
+     * Her own timer, kept through everything but stop(): when it comes she
+     * takes up a pastime only if she is resting with nothing else on, and
+     * otherwise waits for the next one. The wait is counted from the start
+     * of the last one, so an interrupted pastime does not stop the next.
+     */
+    private schedulePastime(): void {
+        this.cancelPastime?.();
+        this.cancelPastime = null;
+        const delay = nextPastimeDelay(this.settings.liveliness, Math.random);
+        if (delay === null)
+            return;
+        this.cancelPastime = this.timers.schedule(delay, () => this.takeUpPastimeOnTime());
+    }
+
+    /** A pastime is due; busy for a moment she tries again shortly, otherwise the next one is picked. */
+    private takeUpPastimeOnTime(): void {
+        this.cancelPastime = null;
+        if (this.takeUpPastime() === 'busy') {
+            this.cancelPastime = this.timers.schedule(BUSY_RETRY_MS, () => this.takeUpPastimeOnTime());
+            return;
+        }
+        this.schedulePastime();
+    }
+
+    /**
+     * Loops a pastime for a while, then back to resting. Anything that
+     * plays something else (a reaction, a click, a trip, being carried)
+     * ends it on the spot; the end timer then finds nothing to stop.
+     */
+    /**
+     * `busy`: mid-crawl, carried, tapping or mid-gesture, over soon. `unwilling`:
+     * asleep, away, focusing, sulking, or with no pastime drawn.
+     */
+    private takeUpPastime(): 'taken' | 'busy' | 'unwilling' {
+        if (!this.running || this.asleep || this.away || this.focusing || this.mood.isSulking)
+            return 'unwilling';
+        if (this.crawling || this.dragging || this.tapping || !this.isResting(this.player.currentName))
+            return 'busy';
+        const pastime = choosePastime(name => this.player.has(name), this.musicPlaying(), Math.random);
+        if (pastime === null)
+            return 'unwilling';
+        this.cancelBlink?.();
+        this.cancelBlink = null;
+        this.cancelFidget?.();
+        this.cancelFidget = null;
+        this.player.play(pastime);
+        this.pastime = pastime;
+        this.cancelPastimeEnd?.();
+        this.cancelPastimeEnd = this.timers.schedule(pastimeDurationMs(Math.random), () => this.putPastimeDown());
+        if (pastime === DANCE)
+            this.checkDanceMusic();
+        return 'taken';
+    }
+
+    /** A dance stops with the music, not only when its time is up. */
+    private checkDanceMusic(): void {
+        this.cancelDanceCheck = this.timers.schedule(DANCE_CHECK_MS, () => {
+            this.cancelDanceCheck = null;
+            if (this.pastime !== DANCE)
+                return;
+            if (this.musicPlaying())
+                this.checkDanceMusic();
+            else
+                this.putPastimeDown();
+        });
+    }
+
+    /** Back to resting if the pastime is still what she shows; whatever replaced it has its own plans. */
+    private putPastimeDown(): void {
+        this.cancelPastimeEnd?.();
+        this.cancelPastimeEnd = null;
+        this.cancelDanceCheck?.();
+        this.cancelDanceCheck = null;
+        const pastime = this.pastime;
+        this.pastime = null;
+        if (pastime === null || this.player.currentName !== pastime)
+            return;
+        this.player.play(this.restFrame);
+        this.scheduleBlink();
+        this.scheduleFidget();
+    }
+
     private pickFidget(): string {
         const choice = FIDGETS[Math.floor(Math.random() * FIDGETS.length)] ?? 'soupir';
-        if (choice !== 'regard')
-            return choice;
-        // Looking at the pointer reads as attention; looking away reads as a glitch.
+        if (choice === 'regard')
+            return this.glanceAtPointer();
+        return this.player.has(choice) ? choice : 'soupir';
+    }
+
+    /** Looking at the pointer reads as attention; looking away reads as a glitch. */
+    private glanceAtPointer(): string {
         const [pointerX] = global.get_pointer();
         return pointerX < this.spriteCenterX() ? 'regard_gauche' : 'regard_droite';
     }

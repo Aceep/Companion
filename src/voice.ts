@@ -55,6 +55,13 @@ export const VOICE_EVENTS = [
     'esquive',
     'curieuse',
     'souris',
+    'passage',
+    'ennui',
+    'lundi',
+    'hiver',
+    'printemps',
+    'ete',
+    'automne',
     'bilan',
     'tenue_fete',
     'tenue_vendredi',
@@ -84,8 +91,11 @@ export type ToldEvent = 'pense_bete' | 'pense_bete_relance' | 'pense_bete_ok' | 
     'pense_bete_en_retard' | 'pense_bete_plein' | 'rappel_pipeline' | 'rappel_commandes' | 'rappel_bouderie' |
     'rappel_focus' | 'bilan_semaine';
 
-/** Events the rest of the extension fires; the time-of-day ones are only chosen here, the recap has `recap()`. */
-export type TriggerEvent = Exclude<VoiceEvent, 'matin' | 'soir' | 'vendredi' | 'bilan' | ToldEvent>;
+/** Lines about the moment: the hour, the day, the season. Only chosen here, in place of another event's line. */
+export type MomentEvent = 'matin' | 'soir' | 'vendredi' | 'lundi' | 'hiver' | 'printemps' | 'ete' | 'automne';
+
+/** Events the rest of the extension fires; the moment ones are only chosen here, the recap has `recap()`. */
+export type TriggerEvent = Exclude<VoiceEvent, MomentEvent | 'bilan' | ToldEvent>;
 
 /**
  * What a line may refer to between braces: `{titre}` is the track playing,
@@ -158,6 +168,10 @@ const PROBABILITY: Record<TriggerEvent, number> = {
     curieuse: 1 / 3,
     // Every other time: the creeping up is the joke, the line only its punchline.
     souris: 1 / 2,
+    // Looking in on you, every other time she only makes her gesture and leaves.
+    passage: 1 / 2,
+    // She came over for it, ten minutes apart at best: it is said.
+    ennui: 1.0,
     // Once a day at most per outfit already: when it comes, it is said.
     tenue_fete: 1.0,
     tenue_vendredi: 1.0,
@@ -243,6 +257,15 @@ const MORNING_ENDS_AT = 10;
 const EVENING_STARTS_AT = 18.5;
 const FRIDAY_EVENING_STARTS_AT = 16;
 const FRIDAY = 5;
+const MONDAY = 1;
+/** Past this hour a Monday is a day like another. */
+const MONDAY_ENDS_AT = 14;
+/** Looking in on you, one line in three is about the moment instead of her own life. */
+const MOMENT_CHANCE = 1 / 3;
+/** The season of each month, January first, as the calendar of the northern hemisphere has it. */
+const SEASONS: readonly MomentEvent[] = [
+    'hiver', 'hiver', 'printemps', 'printemps', 'printemps', 'ete', 'ete', 'ete', 'automne', 'automne', 'automne', 'hiver',
+];
 
 const decoder = new TextDecoder('utf-8');
 
@@ -391,12 +414,13 @@ export class Voice {
 
         const date = new Date(now);
         const tellsTime = this.isFirstMorningGreeting(event, date);
-        const chosen = tellsTime ? 'matin' : this.withTimeOfDay(event, now);
+        const chosen = tellsTime ? 'matin' : this.withMoment(this.withTimeOfDay(event, now), date);
         const line = this.pickWithTickets(chosen, {heure: clock(date), ...values}, tellsTime);
         if (line === null)
             return null;
         this.lastSpokenAt = now;
-        if (chosen !== event)
+        // A word about the moment when she looks in does not use up the greetings' own.
+        if (chosen !== event && CONTEXT_EVENTS.has(event))
             this.lastContextAt = now;
         if (tellsTime)
             this.lastClockDay = dayOf(date);
@@ -416,6 +440,14 @@ export class Voice {
         if (context === null || this.random() >= CONTEXT_PROBABILITY)
             return event;
         return context;
+    }
+
+    /** Looking in on you, she sometimes talks about the hour, the day or the season instead of herself. */
+    private withMoment(event: VoiceEvent, date: Date): VoiceEvent {
+        if (event !== 'passage' || this.random() >= MOMENT_CHANCE)
+            return event;
+        const moments = momentsOf(date);
+        return moments[Math.floor(this.random() * moments.length)] ?? event;
     }
 
     /**
@@ -467,8 +499,22 @@ export class Voice {
     }
 }
 
+/** Everything there is to say about `date`: its season always, its hour and its day when they are worth a word. */
+export function momentsOf(date: Date): MomentEvent[] {
+    const moments: MomentEvent[] = [];
+    const hour = timeOfDay(date);
+    if (hour !== null)
+        moments.push(hour);
+    if (date.getDay() === MONDAY && hourOf(date) < MONDAY_ENDS_AT)
+        moments.push('lundi');
+    const season = SEASONS[date.getMonth()];
+    if (season !== undefined)
+        moments.push(season);
+    return moments;
+}
+
 /** Friday wins over a plain evening: it is the more interesting news. */
-function timeOfDay(date: Date): VoiceEvent | null {
+function timeOfDay(date: Date): 'matin' | 'soir' | 'vendredi' | null {
     const hour = hourOf(date);
     if (hour < MORNING_ENDS_AT)
         return 'matin';

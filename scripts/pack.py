@@ -43,6 +43,10 @@ REMPLACANTES = [
 ]
 MIROIRS = [("marche_gauche", "marche_droite")]
 GESTES_OPTIONNELS = ["respiration", "soupir", "baillement", "coucou", "chut", "tapote", "regard_droite", "regard_gauche"]
+# Les occupations de src/pastimes.ts : chacune en boucle, un pack peut en dessiner une partie.
+OCCUPATIONS = ["lecture", "tricot", "jonglage", "grignotage"]
+# Ce qu'elle fait à la place quand un lecteur joue de la musique.
+DANSE = "danse"
 GROUPE_MENACE = ["menace", "menace_tenue", "menace_clignement", "menace_rangee"]
 DIRECTIONS = ["nord", "nord_est", "est", "sud_est", "sud", "sud_ouest", "ouest", "nord_ouest"]
 GROUPES_YEUX = [("attente", "yeux"), ("menace_tenue", "menace_yeux")]
@@ -57,6 +61,8 @@ CONNUES = (
     + [animation for animation, _ in REMPLACANTES]
     + [animation for animation, _ in MIROIRS]
     + GESTES_OPTIONNELS
+    + OCCUPATIONS
+    + [DANSE]
     + GROUPE_MENACE
     + [pose for _, prefixe in GROUPES_YEUX for pose in poses_yeux(prefixe)]
 )
@@ -79,6 +85,11 @@ DEFAUTS: dict[str, tuple[int, bool, str]] = {
     "applaudissement": (160, False, "Applaudissement lent et ironique : un succès après plusieurs erreurs"),
     "gratter": (140, False, "Se gratte la tête : la même erreur pour la troisième fois"),
     "tapote": (110, True, "Tapote d'impatience, en boucle devant un chargement qui traîne"),
+    "lecture": (200, True, "Lit, en boucle, quand elle est tranquille depuis un moment"),
+    "tricot": (160, True, "Tricote, en boucle, quand elle est tranquille depuis un moment"),
+    "jonglage": (110, True, "Jongle, en boucle, quand elle est tranquille depuis un moment"),
+    "grignotage": (220, True, "Grignote, en boucle, quand elle est tranquille depuis un moment"),
+    "danse": (150, True, "Danse, en boucle, quand elle est tranquille et que la musique joue"),
     "chut": (180, False, "Chut : les notifications viennent d'être coupées"),
     "pointer": (200, False, "Pointe vers la droite : une fenêtre ou une bannière de ce côté (le miroir sert pour la gauche)"),
     "regard_droite": (450, False, "Coup d'œil vers la droite, vers la souris"),
@@ -101,7 +112,8 @@ EVENEMENTS = [
     "perplexe", "cerveau_absent", "cerveau_fatigue", "cerveau_panne", "depart", "retour_furieuse",
     "tache_terminee", "attention", "pipeline_echec", "ticket_nouveau", "tickets_ouverts", "travail_non_commite",
     "machine", "agenda", "commande_echec", "commande_longue", "fin_concentration", "reunion_fin_resume",
-    "reunion_fin_rien", "esquive", "curieuse", "souris", "bilan", "tenue_fete", "tenue_vendredi", "tenue_hiver",
+    "reunion_fin_rien", "esquive", "curieuse", "souris", "passage", "ennui", "lundi", "hiver", "printemps", "ete", "automne",
+    "bilan", "tenue_fete", "tenue_vendredi", "tenue_hiver",
     "tenue_ete", "encre", "pense_bete", "pense_bete_relance", "pense_bete_ok", "pense_bete_incompris",
     "pense_bete_en_retard", "pense_bete_plein", "rappel_pipeline", "rappel_commandes", "rappel_bouderie",
     "rappel_focus", "bilan_semaine",
@@ -501,6 +513,14 @@ def passe_en_revue(presentes: set[str], rapport: Rapport) -> None:
         rapport.notes.append("Sans " + ", ".join(f"« {nom} »" for nom in gestes) + " : pas de geste, la réplique seule.")
     if "tapote" in manquantes:
         rapport.notes.append("Sans « tapote » : pas d'impatience devant un chargement qui traîne.")
+    occupations = [nom for nom in OCCUPATIONS if nom in manquantes]
+    liste = ", ".join(f"« {nom} »" for nom in occupations)
+    if len(occupations) == len(OCCUPATIONS):
+        rapport.notes.append(f"Sans {liste} : pas d'occupation quand elle est tranquille.")
+    elif occupations:
+        rapport.notes.append(f"Sans {liste} : elle s'occupe avec le reste.")
+    if DANSE in manquantes:
+        rapport.notes.append(f"Sans « {DANSE} » : elle ne danse pas sur la musique.")
     if all(nom in manquantes for nom in GROUPE_MENACE):
         rapport.notes.append("Sans « menace » : elle boude en pose d'attente.")
     for pose_repos, prefixe in GROUPES_YEUX:

@@ -1,4 +1,4 @@
-import type Clutter from 'gi://Clutter';
+import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -8,6 +8,15 @@ import type {CrepeSettings} from './settings.js';
 
 /** Where the menu's arrow points from, along her width: her middle. */
 const ARROW_ALIGNMENT = 0.5;
+/** The keys the menu moves the focus with; pressed in the entry, the focus leaving it is wanted. */
+const NAVIGATION_KEYS: readonly number[] = [
+    Clutter.KEY_Up, Clutter.KEY_Down, Clutter.KEY_Tab, Clutter.KEY_ISO_Left_Tab,
+];
+
+interface Point {
+    x: number;
+    y: number;
+}
 
 export interface CrepeMenuActions {
     openPreferences: () => void;
@@ -19,6 +28,8 @@ export interface CrepeMenuActions {
     /** The daemon runs and she is allowed to use it. */
     canConverse: () => boolean;
     openPrompt: () => void;
+    /** Asks her for a show: an outing, or a gesture where she is. */
+    doSomething: () => void;
     /** Asks the daemon to drop what it remembers of the conversation. */
     forgetConversation: () => void;
     /** Starts a focus session of the set length, or ends the one going on. */
@@ -32,7 +43,7 @@ export interface CrepeMenuActions {
 }
 
 /**
- * The right-click menu on Crêpe: preferences, the crawl and talk switches,
+ * The right-click menu on Crêpe: preferences, a show on demand, the crawl and talk switches,
  * a way to send her off-screen and one to hide her for good (the quick
  * settings toggle brings her back). After a flood of notifications it
  * also offers, for a while, to mute them. With the conversation daemon
@@ -55,6 +66,13 @@ export class CrepeMenu {
     private readonly reminderEntry: St.Entry;
     private readonly remindersItem: PopupMenu.PopupSubMenuMenuItem;
     private readonly settingsHandlerIds: number[];
+    private readonly stageFocusHandlerId: number;
+    /**
+     * Where the pointer was when the entry took the keyboard, and whether
+     * the last key typed in it was one that moves the focus; null when the
+     * entry does not have the keyboard.
+     */
+    private typingSnapshot: {pointer: Point; navigating: boolean} | null = null;
 
     /** `name` is what the pack calls her, for the entry that hides her. */
     constructor(sourceActor: Clutter.Actor, settings: CrepeSettings, actions: CrepeMenuActions, name: string) {
@@ -82,6 +100,10 @@ export class CrepeMenu {
         this.converseItem.connect('activate', () => this.actions.openPrompt());
         this.menu.addMenuItem(this.converseItem);
 
+        const showItem = new PopupMenu.PopupMenuItem('Fais quelque chose');
+        showItem.connect('activate', () => actions.doSomething());
+        this.menu.addMenuItem(showItem);
+
         const preferencesItem = new PopupMenu.PopupMenuItem('Préférences…');
         preferencesItem.connect('activate', () => actions.openPreferences());
         this.menu.addMenuItem(preferencesItem);
@@ -103,6 +125,12 @@ export class CrepeMenu {
             x_expand: true,
         });
         this.reminderEntry.clutter_text.connect('activate', () => this.submitReminder());
+        this.reminderEntry.clutter_text.connect('key-focus-in', () => this.takeTypingSnapshot());
+        this.reminderEntry.clutter_text.connect('key-press-event', (_text: Clutter.Text, event: Clutter.Event) => {
+            if (this.typingSnapshot)
+                this.typingSnapshot.navigating = NAVIGATION_KEYS.includes(event.get_key_symbol());
+            return Clutter.EVENT_PROPAGATE;
+        });
         reminderRow.add_child(this.reminderEntry);
         this.menu.addMenuItem(reminderRow);
 
@@ -145,6 +173,7 @@ export class CrepeMenu {
         // The grab it takes on open lets a click elsewhere or Escape close the menu.
         this.manager = new PopupMenu.PopupMenuManager(sourceActor);
         this.manager.addMenu(this.menu, 0);
+        this.stageFocusHandlerId = global.stage.connect('notify::key-focus', () => this.keepTypingFocus());
         this.syncConversation();
         this.syncFocus();
         this.syncReminders();
@@ -155,8 +184,11 @@ export class CrepeMenu {
     }
 
     toggle(): void {
-        if (!this.menu.isOpen)
+        if (!this.menu.isOpen) {
             this.syncSwitches();
+            // Left from the last time it was open, it would pull the focus back unasked.
+            this.typingSnapshot = null;
+        }
         this.menu.toggle();
     }
 
@@ -201,6 +233,7 @@ export class CrepeMenu {
     }
 
     destroy(): void {
+        global.stage.disconnect(this.stageFocusHandlerId);
         for (const id of this.settingsHandlerIds)
             this.settings.gsettings.disconnect(id);
         this.manager.removeMenu(this.menu);
@@ -217,6 +250,32 @@ export class CrepeMenu {
         this.actions.addReminder(input);
     }
 
+    /**
+     * The shell only places the menu against her when it lays it out again,
+     * and every key typed in the entry does that: with her gone elsewhere
+     * meanwhile, the menu jumps to her, an item lands under a pointer that
+     * stayed still and takes the keyboard on hover, mid-reminder. A focus
+     * that leaves the entry with the pointer where it was and no navigation
+     * key pressed is given back; otherwise someone chose another item.
+     */
+    private keepTypingFocus(): void {
+        const snapshot = this.typingSnapshot;
+        if (!snapshot || !this.menu.isOpen)
+            return;
+        const focus = (global.stage as Clutter.Stage).get_key_focus();
+        if (focus === this.reminderEntry.clutter_text)
+            return;
+        if (!snapshot.navigating && samePoint(currentPointer(), snapshot.pointer)) {
+            this.reminderEntry.grab_key_focus();
+            return;
+        }
+        this.typingSnapshot = null;
+    }
+
+    private takeTypingSnapshot(): void {
+        this.typingSnapshot = {pointer: currentPointer(), navigating: false};
+    }
+
     private syncSwitches(): void {
         this.crawlItem.setToggleState(this.settings.crawl);
         this.talkItem.setToggleState(this.settings.talk);
@@ -224,4 +283,13 @@ export class CrepeMenu {
         this.syncConversation();
         this.syncFocus();
     }
+}
+
+function currentPointer(): Point {
+    const [x, y] = global.get_pointer();
+    return {x, y};
+}
+
+function samePoint(first: Point, second: Point): boolean {
+    return first.x === second.x && first.y === second.y;
 }
