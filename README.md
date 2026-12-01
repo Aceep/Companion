@@ -21,7 +21,8 @@ describes and checks one.
 
 ## Requirements
 
-- GNOME Shell 46 (Wayland or X11)
+- GNOME Shell 50
+- Mutter's devkit viewer, for `npm run nested` only
 - Node 22 for the TypeScript build
 
 ## Develop
@@ -184,9 +185,7 @@ gnome-extensions prefs crepe@aceep.github.io
 - "Couche" in the preferences puts her behind the windows instead: on
   the desktop, above the wallpaper and the desktop icons, under every
   window. Her speech bubble stays above the windows so it can be read.
-  The switch takes effect at once. Clicks reach her wherever she shows
-  on Wayland; on X11 she takes none in that layer, since claiming her
-  spot for the shell would steal clicks from the windows covering her.
+  The switch takes effect at once. Clicks reach her wherever she shows.
 - A click on her is a hello. Only her body takes clicks: the transparent
   margin of her frame lets them through, so perched on a title bar she
   does not steal clicks from the window's buttons.
@@ -712,7 +711,6 @@ decoded; her body sits in the middle of the frame, so nothing shifts.
 
 ## Typings
 
-`@girs/gnome-shell@46` targets GNOME 46. Its transitive `@girs/*`
-packages are pinned through `overrides` in `package.json`; without that
-npm installs several incompatible copies of the GObject typings and
-`tsc` rejects perfectly valid calls.
+`@girs/gnome-shell@50` targets GNOME 50. It does not check the options
+passed to `addTopChrome()`, and the shell throws on one it does not know:
+check those against its `js/ui/layout.js` when moving to another version.

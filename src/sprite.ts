@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GdkPixbuf from 'gi://GdkPixbuf';
+import St from 'gi://St';
 
 import {FRAME_SIZE, type AnimationDef} from './animations.js';
 import {BODY_BOX} from './pack.js';
@@ -26,7 +27,7 @@ export class CrepeSprite {
     readonly actor: Clutter.Actor;
     private readonly frame: Clutter.Actor;
     private readonly layers: Clutter.Actor[] = [];
-    private readonly frameCache = new Map<string, Clutter.Image>();
+    private readonly frameCache = new Map<string, St.ImageContent>();
     private readonly headTops = new Map<string, number>();
     private scale: number;
 
@@ -113,7 +114,7 @@ export class CrepeSprite {
             layer.set_size(this.size, this.size);
     }
 
-    private imageFor(path: string, mirrored: boolean): Clutter.Image {
+    private imageFor(path: string, mirrored: boolean): St.ImageContent {
         const key = mirrored ? `${path}#mirrored` : path;
         const cached = this.frameCache.get(key);
         if (cached)
@@ -147,10 +148,13 @@ export function decodePixbuf(path: string, mirrored: boolean): GdkPixbuf.Pixbuf 
     return pixbuf;
 }
 
-export function imageOf(pixbuf: GdkPixbuf.Pixbuf, pixels: Uint8Array = pixbuf.get_pixels()): Clutter.Image {
+export function imageOf(pixbuf: GdkPixbuf.Pixbuf, pixels: Uint8Array = pixbuf.get_pixels()): St.ImageContent {
     const format = pixbuf.get_has_alpha() ? Cogl.PixelFormat.RGBA_8888 : Cogl.PixelFormat.RGB_888;
-    const image = new Clutter.Image();
-    image.set_data(
+    const coglContext = (global.stage as Clutter.Stage).context.get_backend().get_cogl_context();
+    // The constructor function is typed as returning the interface it implements.
+    const image = St.ImageContent.new_with_preferred_size(pixbuf.get_width(), pixbuf.get_height()) as St.ImageContent;
+    image.set_bytes(
+        coglContext,
         pixels,
         format,
         pixbuf.get_width(),

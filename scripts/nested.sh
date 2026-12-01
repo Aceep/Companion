@@ -2,6 +2,7 @@
 # Run a nested GNOME Shell with Crêpe enabled, isolated from the live session:
 # its own D-Bus and an in-memory GSettings backend, so enabling the extension
 # there never touches the real session. Close the window to stop.
+# The window is Mutter's devkit viewer, which distributions may package apart.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,7 +14,7 @@ export GSETTINGS_BACKEND=memory
 export SHELL_DEBUG=all
 
 exec dbus-run-session -- bash -c '
-    gnome-shell --nested --wayland --no-x11 &
+    gnome-shell --devkit --wayland &
     shell_pid=$!
     # Enabling too early makes D-Bus activate a stand-in for
     # org.gnome.Shell.Extensions and the extension stays INITIALIZED, so

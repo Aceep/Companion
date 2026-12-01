@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import type Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import type St from 'gi://St';
 
 import type {AnimationDef} from './animations.js';
 import {decodePixbuf, imageOf, setUpPixelArt, type CrepeSprite, type LayerDepth} from './sprite.js';
@@ -152,7 +153,7 @@ export class OutfitLayer {
     private readonly front: Clutter.Actor;
     private readonly back: Clutter.Actor;
     private readonly shown: ShownLayer[] = [];
-    private readonly images = new Map<string, Clutter.Image>();
+    private readonly images = new Map<string, St.ImageContent>();
     private readonly resizeHandlerId: number;
     private worn: ReadonlySet<OutfitId> = new Set();
     private animation: AnimationDef | null = null;
@@ -238,7 +239,7 @@ export class OutfitLayer {
             this.frameShown(this.animation, this.frameIndex);
     }
 
-    private imageFor(path: string, mirrored: boolean): Clutter.Image {
+    private imageFor(path: string, mirrored: boolean): St.ImageContent {
         const key = mirrored ? `${path}#mirrored` : path;
         const cached = this.images.get(key);
         if (cached)

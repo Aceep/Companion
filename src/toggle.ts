@@ -1,19 +1,7 @@
-import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {QuickToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
-
-const CrepeQuickToggle = GObject.registerClass(
-    class CrepeQuickToggle extends QuickToggle {
-        constructor(title: string) {
-            super({
-                title,
-                toggleMode: true,
-            });
-        }
-    },
-);
 
 /**
  * The on/off switch in the quick settings menu (top-right of the panel).
@@ -22,10 +10,10 @@ const CrepeQuickToggle = GObject.registerClass(
  */
 export class CrepeToggle {
     private readonly indicator: InstanceType<typeof SystemIndicator>;
-    private readonly toggle: InstanceType<typeof CrepeQuickToggle>;
+    private readonly toggle: QuickToggle;
 
     constructor(icon: Gio.Icon, settings: Gio.Settings, title: string) {
-        this.toggle = new CrepeQuickToggle(title);
+        this.toggle = new QuickToggle({title, toggleMode: true});
         this.toggle.gicon = icon;
         settings.bind('visible', this.toggle, 'checked', Gio.SettingsBindFlags.DEFAULT);
 
