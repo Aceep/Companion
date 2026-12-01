@@ -15,10 +15,8 @@ import type {CrepeSprite} from './sprite.js';
  * Under the windows she lives in the window group, among the window
  * actors. The compositor restacks that group by lowering every window to
  * the bottom in turn, which leaves any other actor above them all, so she
- * is put back under them after every restack. Clicks reach her there on
- * Wayland, where the shell picks what is under the pointer; on X11 the
- * shell only gets the clicks its input region asks for, and asking for
- * hers would steal them from the windows covering her, so she takes none.
+ * is put back under them after every restack. Clicks reach her there
+ * wherever she shows: the shell picks what is under the pointer.
  */
 export class SpriteLayer {
     private readonly sprite: CrepeSprite;
@@ -77,12 +75,10 @@ export class SpriteLayer {
      */
     private addTopChrome(): void {
         Main.layoutManager.addTopChrome(this.sprite.actor, {
-            affectsInputRegion: false,
             affectsStruts: false,
             trackFullscreen: false,
         });
         Main.layoutManager.addTopChrome(this.hitbox.actor, {
-            affectsInputRegion: true,
             affectsStruts: false,
             trackFullscreen: false,
         });
@@ -125,9 +121,9 @@ export class SpriteLayer {
             return;
         this.keepsCompositing = keeps;
         if (keeps)
-            Meta.disable_unredirect_for_display(global.display);
+            global.compositor.disable_unredirect();
         else
-            Meta.enable_unredirect_for_display(global.display);
+            global.compositor.enable_unredirect();
     }
 
     private addUnderWindows(): void {

@@ -61,14 +61,13 @@ export class PromptBox {
         if (this.isOpen)
             return true;
         Main.layoutManager.addTopChrome(this.actor, {
-            affectsInputRegion: true,
             affectsStruts: false,
             trackFullscreen: false,
         });
         this.reposition();
         // The menus' action mode: screenshots and media keys keep working, the rest of the shell waits.
         const grab = Main.pushModal(this.actor, {actionMode: Shell.ActionMode.POPUP});
-        if (grab.get_seat_state() !== Clutter.GrabState.ALL) {
+        if (grab.is_revoked()) {
             Main.popModal(grab);
             Main.layoutManager.removeChrome(this.actor);
             return false;

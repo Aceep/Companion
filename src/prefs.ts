@@ -42,7 +42,7 @@ const STAT_PERIODS: readonly {title: string; days: number}[] = [
 ];
 
 export default class CrepePreferences extends ExtensionPreferences {
-    override fillPreferencesWindow(window: Adw.PreferencesWindow): void {
+    override async fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
         const settings = this.getSettings();
         const builtinAssets = this.dir.get_child('assets');
         // The pack she is drawn from right now: its name and word label the rows, its gaps grey some of them out.
@@ -238,7 +238,7 @@ function overrideRow(settings: Gio.Settings): Adw.ComboRow {
 }
 
 /** A row for something the pack may not have drawn: greyed out, with the reason, when it has not. */
-function packRow<T extends Adw.PreferencesRow & {subtitle: string}>(row: T, available: boolean, reason: string): T {
+function packRow<T extends Adw.PreferencesRow & {subtitle: string | null}>(row: T, available: boolean, reason: string): T {
     if (!available) {
         row.sensitive = false;
         row.subtitle = reason;

@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
+import {PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
@@ -194,7 +195,7 @@ export class CrepeMenu {
 
     close(): void {
         if (this.menu.isOpen)
-            this.menu.close(false);
+            this.menu.close(PopupAnimation.NONE);
     }
 
     offerMute(): void {

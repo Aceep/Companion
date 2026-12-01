@@ -64,7 +64,7 @@ export class SpeechBubble {
         this.translationLabel.visible = false;
 
         // Hidden through opacity only, which is also what fades it in and out.
-        this.actor = new St.BoxLayout({style_class: 'crepe-bubble', opacity: 0, vertical: true});
+        this.actor = new St.BoxLayout({style_class: 'crepe-bubble', opacity: 0, orientation: Clutter.Orientation.VERTICAL});
         // Asked for its height first, for no width in particular, the box gave
         // a wrapped line one row of background and let it spill out below.
         this.actor.request_mode = Clutter.RequestMode.HEIGHT_FOR_WIDTH;
@@ -72,7 +72,6 @@ export class SpeechBubble {
         this.actor.add_child(this.translationLabel);
         // Not fullscreen-tracked, like her: over a fullscreen window she still has something to say.
         Main.layoutManager.addTopChrome(this.actor, {
-            affectsInputRegion: false,
             affectsStruts: false,
             trackFullscreen: false,
         });

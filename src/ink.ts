@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import type Gio from 'gi://Gio';
+import type St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -37,7 +38,7 @@ interface Splat {
  */
 export class InkSplatter {
     private readonly timers: TimerPool;
-    private readonly images: Clutter.Image[];
+    private readonly images: St.ImageContent[];
     private readonly themeScale: () => number;
     private readonly splats = new Set<Splat>();
 
@@ -97,7 +98,6 @@ export class InkSplatter {
         setUpPixelArt(actor);
         actor.set_content(this.images[variant] ?? null);
         Main.layoutManager.addTopChrome(actor, {
-            affectsInputRegion: false,
             affectsStruts: false,
             trackFullscreen: true,
         });
