@@ -24,8 +24,6 @@ export class SpriteLayer {
     /** Null while off the stage. */
     private layer: Layer | null = null;
     private restackHandlerId: number | null = null;
-    private fullscreenHandlerId: number | null = null;
-    private readonly moveHandlerIds: number[] = [];
     private keepsCompositing = false;
 
     constructor(sprite: CrepeSprite, hitbox: Hitbox) {
@@ -55,7 +53,7 @@ export class SpriteLayer {
 
     hide(): void {
         if (this.layer === 'top') {
-            this.stopWatchingFullscreen();
+            this.setKeepsCompositing(false);
             Main.layoutManager.removeChrome(this.hitbox.actor);
             Main.layoutManager.removeChrome(this.sprite.actor);
         } else if (this.layer === 'behind') {
@@ -72,6 +70,13 @@ export class SpriteLayer {
      * Not fullscreen-tracked: she may sit over a fullscreen window, and the
      * layout manager hiding her each time that monitor's fullscreen state
      * flipped had her blinking there.
+     *
+     * A fullscreen window is also handed straight to its monitor, past the
+     * compositor and so past her, whenever its buffer allows it. Keeping
+     * that direct path only on the monitors she was not on still let her
+     * blink: the shell finds an actor's monitor from its last allocation,
+     * a frame behind a move, and she can straddle two monitors. So the
+     * display stays composited as long as she is on top.
      */
     private addTopChrome(): void {
         Main.layoutManager.addTopChrome(this.sprite.actor, {
@@ -82,38 +87,7 @@ export class SpriteLayer {
             affectsStruts: false,
             trackFullscreen: false,
         });
-        this.watchFullscreen();
-    }
-
-    private watchFullscreen(): void {
-        this.fullscreenHandlerId = global.display.connect('in-fullscreen-changed', () => this.syncCompositing());
-        this.moveHandlerIds.push(
-            this.sprite.actor.connect('notify::x', () => this.syncCompositing()),
-            this.sprite.actor.connect('notify::y', () => this.syncCompositing()),
-        );
-        this.syncCompositing();
-    }
-
-    private stopWatchingFullscreen(): void {
-        if (this.fullscreenHandlerId !== null)
-            global.display.disconnect(this.fullscreenHandlerId);
-        this.fullscreenHandlerId = null;
-        for (const id of this.moveHandlerIds)
-            this.sprite.actor.disconnect(id);
-        this.moveHandlerIds.length = 0;
-        this.setKeepsCompositing(false);
-    }
-
-    /**
-     * A fullscreen window is handed straight to its monitor, past the
-     * compositor and so past her, whenever its buffer allows it: she
-     * vanished there and came back by fits. Composited while she stands on
-     * that monitor, the window is drawn with her over it; elsewhere it keeps
-     * the direct path.
-     */
-    private syncCompositing(): void {
-        const monitorIndex = Main.layoutManager.findIndexForActor(this.sprite.actor);
-        this.setKeepsCompositing(monitorIndex >= 0 && global.display.get_monitor_in_fullscreen(monitorIndex));
+        this.setKeepsCompositing(true);
     }
 
     private setKeepsCompositing(keeps: boolean): void {
